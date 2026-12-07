@@ -1,0 +1,115 @@
+/* Folio tokens. Factory Catalog world: matte black ground, hairline white ink,
+   industrial code colours that only ever add to a visible label. */
+
+:root,
+[data-theme="matte"] {
+  color-scheme: dark;
+  --ground: #0c0c0b;
+  --ground-raise: #131312;
+  --ground-sunk: #080807;
+  --ground-hover: #1a1a18;
+  --ink: #ecebe5;
+  --ink-2: #b9b8b1;
+  --ink-3: #908f89;
+  --rule: #2f2e2b;
+  --rule-2: #6a6964;
+  --rule-ink: #ecebe5;
+
+  --code-grey: #7c7c78;
+  --code-blue: #2d5cd6;
+  --code-yellow: #e2b414;
+  --code-red: #d3262b;
+  --code-white: #ecebe5;
+  --code-green: #3d9a58;
+  --code-violet: #7d5dc6;
+  --code-orange: #df761d;
+  --ink-red: #ff6a63;
+  --ink-blue: #8eabff;
+  --ink-yellow: #f0c94a;
+  --ink-green: #6fcf8c;
+
+  --focus: #e2b414;
+  --selection: rgb(226 180 20 / 0.34);
+  --plot: #ecebe5;
+  --plot-grid: #3a3936;
+  --plot-grid-2: #262523;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+[data-theme="white"] {
+  color-scheme: light;
+  --ground: #f3f2ed;
+  --ground-raise: #fbfaf7;
+  --ground-sunk: #e8e7e1;
+  --ground-hover: #ebeae4;
+  --ink: #121211;
+  --ink-2: #3f3e3a;
+  --ink-3: #5f5e58;
+  --rule: #d2d1ca;
+  --rule-2: #858479;
+  --rule-ink: #121211;
+
+  --code-grey: #8a8a85;
+  --code-blue: #2550c4;
+  --code-yellow: #a87d00;
+  --code-red: #cc2027;
+  --code-white: #121211;
+  --code-green: #2f8a4b;
+  --code-violet: #6a4cb6;
+  --code-orange: #cf6610;
+  --ink-red: #b81a20;
+  --ink-blue: #2550c4;
+  --ink-yellow: #8a6a00;
+  --ink-green: #22703b;
+
+  --focus: #2550c4;
+  --selection: rgb(37 80 196 / 0.22);
+  --plot: #121211;
+  --plot-grid: #c4c3bc;
+  --plot-grid-2: #dddcd5;
+  --scrim: rgb(20 20 18 / 0.35);
+  --shadow: 0 12px 32px rgb(30 30 20 / 0.16), 0 2px 6px rgb(30 30 20 / 0.1);
+}
+
+:root {
+  /* Memory states, in strip order. Labels always accompany them. */
+  --mem-new: var(--code-grey);
+  --mem-learning: var(--code-blue);
+  --mem-review: var(--code-yellow);
+  --mem-shaky: var(--code-red);
+  --mem-mastered: var(--code-white);
+
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, sans-serif;
+  --font-mono: "Martian Mono Variable", "Martian Mono", ui-monospace, monospace;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  --rail-w: 212px;
+  --top-h: 64px;
+  --control-h: 44px;
+  --cap-w: 40px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 150ms;
+  --t-mid: 200ms;
+}
+
+[data-motion="reduce"] {
+  --t-fast: 0ms;
+  --t-mid: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-mid: 0ms;
+  }
+}

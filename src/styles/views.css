@@ -1,0 +1,268 @@
+/* ------------------------------------------------------------------ */
+/* Study print                                                         */
+/* ------------------------------------------------------------------ */
+
+.print {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.print .grid circle,
+.print .grid line {
+  fill: none;
+  stroke: var(--plot-grid);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+.print .grid .g2 {
+  stroke: var(--plot-grid-2);
+}
+.print .spoke {
+  stroke: var(--plot);
+  stroke-width: 0.6;
+  opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+.print .trace {
+  fill: none;
+  stroke: var(--plot);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.print-full .trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.print-full.drawn .trace {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1800ms var(--ease-out);
+}
+[data-motion="reduce"] .print-full .trace {
+  stroke-dashoffset: 0;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .print-full .trace {
+    stroke-dashoffset: 0;
+    transition: none !important;
+  }
+}
+.print .hub {
+  fill: var(--ground);
+  stroke: var(--plot);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+.print .focus-guide {
+  stroke: var(--rule-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+.print .focus-spoke {
+  stroke: var(--plot);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.print .focus-tip {
+  fill: var(--code-red);
+}
+.print[tabindex] {
+  cursor: crosshair;
+}
+.print[tabindex]:focus-visible {
+  outline-offset: 6px;
+}
+.print-mini .trace {
+  stroke-width: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Today                                                               */
+/* ------------------------------------------------------------------ */
+
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 48px;
+  align-items: start;
+}
+.today-left {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+  min-width: 0;
+}
+.due-block {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  gap: 10px 24px;
+}
+.due-numeral {
+  font-size: clamp(4.5rem, 8.2vw, 6rem);
+  line-height: 0.82;
+  font-variant-numeric: tabular-nums;
+}
+.due-caption {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.due-block .codes {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.start-btn {
+  min-height: 56px;
+  min-width: 260px;
+  justify-content: flex-start;
+  padding-left: 20px;
+  font-size: 0.74rem;
+}
+.start-btn svg {
+  fill: currentColor;
+  width: 14px;
+  height: 14px;
+}
+
+.task {
+  grid-template-columns: 26px 72px minmax(0, 1fr) auto;
+}
+.task-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-label.done {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--rule-2);
+}
+
+.exam-row {
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: start;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.exam-count {
+  display: grid;
+  font-size: 2.4rem;
+  line-height: 0.9;
+}
+.exam-count small {
+  font-size: 0.6rem;
+  color: var(--ink-3);
+  margin-top: 6px;
+  letter-spacing: 0.2em;
+}
+.exam-title {
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-right {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 28px;
+  align-items: start;
+  position: sticky;
+  top: calc(var(--top-h) + 24px);
+}
+.print-stage {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.print-readline {
+  text-align: center;
+  color: var(--ink-2);
+  min-height: 1.5em;
+}
+.print-data {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+.print-cat {
+  font-size: 2.6rem;
+  line-height: 0.95;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.print-title {
+  color: var(--ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.cat-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.cat-switch button {
+  min-width: 48px;
+  height: 30px;
+  border: 1px solid transparent;
+  color: var(--ink-3);
+}
+.cat-switch button:hover {
+  color: var(--ink);
+  border-color: var(--rule-2);
+}
+.cat-switch button[aria-pressed="true"] {
+  color: var(--ink-red);
+  border-color: var(--code-red);
+}
+
+@media (max-width: 1280px) {
+  .today-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .print-data {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+  .print-data .readout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .today-right {
+    position: static;
+    order: -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .print-data {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .today-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .task {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .task .cat {
+    display: none;
+  }
+  .start-btn {
+    min-width: 0;
+    width: 100%;
+  }
+}
