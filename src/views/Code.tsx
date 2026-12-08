@@ -432,10 +432,7 @@ function Bench({ lesson, index }: { lesson: CodeLesson; index: number }) {
                   </div>
                 )}
               </article>
-              <article className="code-theory">
-                <h2 className="caps rule-head">Theory</h2>
-                <Markdown text={lesson.theory} />
-              </article>
+              <ClusterTheory lesson={lesson} />
             </div>
           ) : (
             <Tutor lesson={lesson} ex={ex} code={code} output={lines.map((l) => l.text).join("\n")} />
@@ -646,3 +643,102 @@ function Tutor({ lesson, ex, code, output }: { lesson: CodeLesson; ex: CodeExerc
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Theory as a roadmap of clusters                                     */
+/* ------------------------------------------------------------------ */
+
+const NL = String.fromCharCode(10);
+
+/** Splits theory Markdown at its "## " headings, ignoring headings inside code blocks. */
+export function splitClusters(md: string): { intro: string; clusters: { title: string; body: string }[] } {
+  const lines = md.split(NL);
+  let fence = false;
+  let intro: string[] = [];
+  const clusters: { title: string; body: string[] }[] = [];
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    const m = !fence && line.match(/^##\s+(.+?)\s*#*\s*$/);
+    if (m) clusters.push({ title: m[1].replace(/^(cluster\s*)?\d+\s*[.:·)\-]\s*/i, ""), body: [] });
+    else if (clusters.length) clusters[clusters.length - 1].body.push(line);
+    else intro.push(line);
+  }
+  if (!clusters.length) return { intro: "", clusters: [{ title: "Theory", body: intro.join(NL) }] };
+  return { intro: intro.join(NL).trim(), clusters: clusters.map((c) => ({ title: c.title, body: c.body.join(NL).trim() })) };
+}
+
+function ClusterTheory({ lesson }: { lesson: CodeLesson }) {
+  const { intro, clusters } = useMemo(() => splitClusters(lesson.theory), [lesson.theory]);
+  const done = lesson.theoryDone ?? [];
+  const firstOpen = clusters.findIndex((_, i) => !done.includes(i));
+  const [open, setOpen] = useState<number | null>(firstOpen >= 0 ? firstOpen : null);
+  const n = clusters.length;
+  const finished = clusters.filter((_, i) => done.includes(i)).length;
+
+  const mark = async (i: number, on: boolean) => {
+    const cur = await db.lessons.get(lesson.id);
+    if (!cur) return;
+    const set = new Set(cur.theoryDone ?? []);
+    if (on) set.add(i);
+    else set.delete(i);
+    await db.lessons.update(lesson.id, { theoryDone: [...set].sort((a, b) => a - b) });
+    if (on) {
+      const next = clusters.findIndex((_, k) => k > i && !set.has(k));
+      setOpen(next >= 0 ? next : null);
+      if (next >= 0) setTimeout(() => document.getElementById(`tc-${lesson.id}-${next}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    }
+  };
+
+  return (
+    <article className="code-theory">
+      <div className="between">
+        <h2 className="caps">Theory roadmap</h2>
+        <span className="mono faint small">
+          {finished} / {n} clusters
+        </span>
+      </div>
+      <div className="tc-meter" aria-hidden="true">
+        {clusters.map((_, i) => (
+          <i key={i} className={done.includes(i) ? "done" : i === open ? "open" : ""} />
+        ))}
+      </div>
+      {intro && (
+        <div className="tc-intro">
+          <Markdown text={intro} />
+        </div>
+      )}
+      <ol className="tc-list">
+        {clusters.map((c, i) => {
+          const isDone = done.includes(i);
+          const isOpen = open === i;
+          return (
+            <li key={i} id={`tc-${lesson.id}-${i}`} className={`tc ${isDone ? "done" : ""} ${isOpen ? "open" : ""}`}>
+              <button className="tc-head" onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen}>
+                <span className="tc-num mono">{isDone ? <Check aria-label="done" /> : String(i + 1).padStart(2, "0")}</span>
+                <span className="grow">{c.title}</span>
+              </button>
+              {isOpen && (
+                <div className="tc-body">
+                  <Markdown text={c.body} />
+                  <div className="cluster" style={{ gap: 8 }}>
+                    {isDone ? (
+                      <button className="btn small ghost" onClick={() => mark(i, false)}>
+                        Mark not done
+                      </button>
+                    ) : (
+                      <button className="btn small primary" onClick={() => mark(i, true)}>
+                        <Check aria-hidden="true" />
+                        {i + 1 < n ? "Got it: next cluster" : "Got it: on to the exercises"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </article>
+  );
+}
+

@@ -1,10 +1,11 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { Download, MessageSquareText, RotateCcw, Sparkles } from "lucide-react";
+import { Download, Route as RouteIcon, MessageSquareText, RotateCcw, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { EngineTag, Note, Working, download, errorText } from "../../components/ui";
 import { db, type Breakdown as BreakdownRecord } from "../../lib/db";
 import { breakdown, type PageRange } from "../../lib/engine";
-import { href } from "../../lib/router";
+import { go, href } from "../../lib/router";
+import { createRoadmap } from "../../lib/roadmap";
 import { fmtAgo } from "../../lib/stats";
 import { PageLink, RangePicker, type ToolProps } from "./shared";
 import { Tex } from "../../lib/math";
@@ -87,6 +88,10 @@ export default function Breakdown({ doc, engineDoc, goPage, onAsk }: ToolProps) 
           <span className="mono faint">{fmtAgo(saved.createdAt)}</span>
         </span>
         <span className="cluster" style={{ gap: 6 }}>
+          <button className="btn small primary" onClick={() => void learnAsRoadmap(doc.id, doc.title)}>
+            <RouteIcon aria-hidden="true" />
+            Learn it as a roadmap
+          </button>
           <button className="btn small" onClick={() => download(`${doc.title} - breakdown.md`, new Blob([md], { type: "text/markdown" }))}>
             <Download aria-hidden="true" />
             Markdown
@@ -198,3 +203,11 @@ function toMarkdown(title: string, b: BreakdownRecord): string {
   }
   return out.join("\n");
 }
+
+/** Opens this document's roadmap, building one the first time. */
+async function learnAsRoadmap(docId: string, title: string) {
+  const existing = await db.roadmaps.where("docId").equals(docId).filter((r) => r.status !== "error").first();
+  if (existing) return go("roadmap", existing.id);
+    go("roadmap", await createRoadmap({ docId, subject: title }));
+}
+

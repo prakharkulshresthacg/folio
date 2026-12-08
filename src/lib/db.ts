@@ -333,9 +333,52 @@ export interface CodeLesson {
   /** Saved code and result per exercise. */
   work: Record<string, { code: string; passed: boolean; hintsShown?: number }>;
   chat: CodeChatTurn[];
+  /** Theory clusters the student has finished. */
+  theoryDone?: number[];
   status: "writing" | "ready" | "error";
   error?: string;
   sample?: boolean;
+  createdAt: number;
+}
+
+/* Roadmaps */
+
+export interface RoadmapCluster {
+  title: string;
+  /** Two or three sentences: what this cluster is about. */
+  summary: string;
+  pages?: { from: number; to: number };
+  minutes: number;
+  keyIdeas: string[];
+  /** How to study it, as ordered steps. */
+  approach: string[];
+  /** A question to answer from memory before moving on. */
+  checkpoint: string;
+  checkpointAnswer: string;
+  level: "foundation" | "core" | "advanced";
+  /** 0-based indices of clusters to do first. */
+  dependsOn: number[];
+  /** "Teach me" lesson, generated on demand. */
+  lesson?: string;
+  lessonEngine?: Engine;
+}
+
+export type ClusterState = "todo" | "doing" | "done";
+
+export interface Roadmap {
+  id: string;
+  docId?: string;
+  subject: string;
+  /** What the whole thing covers and how the clusters connect. */
+  overview: string;
+  /** Overall plan of attack. */
+  strategy: string[];
+  clusters: RoadmapCluster[];
+  progress: Record<number, ClusterState>;
+  engine: Engine;
+  status: "building" | "ready" | "error";
+  error?: string;
+  note?: string;
   createdAt: number;
 }
 
@@ -366,6 +409,7 @@ export const db = new Dexie("folio") as Dexie & {
   kv: EntityTable<KvRecord, "key">;
   texts: EntityTable<LangText, "id">;
   lessons: EntityTable<CodeLesson, "id">;
+  roadmaps: EntityTable<Roadmap, "id">;
 };
 
 db.version(1).stores({
@@ -392,6 +436,10 @@ db.version(2).stores({
 
 db.version(3).stores({
   lessons: "id, lang, createdAt",
+});
+
+db.version(4).stores({
+  roadmaps: "id, docId, createdAt",
 });
 
 export const uid = (): string =>
@@ -444,7 +492,7 @@ export async function deleteDoc(docId: string): Promise<void> {
 
 const TABLES = [
   "courses", "docs", "pages", "cards", "reviews", "quizzes", "attempts", "threads",
-  "notes", "exams", "sessions", "maps", "breakdowns", "kv", "texts", "lessons",
+  "notes", "exams", "sessions", "maps", "breakdowns", "kv", "texts", "lessons", "roadmaps",
 ] as const;
 
 async function blobToDataUrl(blob: Blob): Promise<string> {

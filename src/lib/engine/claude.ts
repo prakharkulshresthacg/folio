@@ -743,7 +743,11 @@ export async function writeLesson(input: LessonInput, h?: StreamHandlers): Promi
     material.trim()
       ? `Base it on the student's material below. Teach what it covers, in its order and terms, and fill gaps it leaves.\n<material>\n${material.slice(0, 120_000)}\n</material>`
       : "",
-    "theory: Markdown, 700 to 1400 words. Open with what the idea is and why it matters in one short paragraph. Then build it up in sections (## headings) with small, complete, runnable code examples in fenced blocks tagged with the language, each followed by what it prints. Include a 'Common mistakes' section and a short 'Cheat sheet' list at the end. No maths notation unless the topic needs it.",
+    "theory: Markdown, 700 to 1500 words, taught as a roadmap of clusters. " + PEDAGOGY,
+    "- Open with one short paragraph: what the topic is, why it matters, and what the clusters are, in order.",
+    "- Then 3 to 6 clusters, each a '## ' heading with a specific title (no numbers). Inside each cluster, in this order: a line '**Goal:** what you can do after this cluster'; the idea in small chunks of 2 to 4 sentences; one small, complete, runnable example in a fenced block tagged with the language, followed by what it prints; a line '**Check:** one quick question to answer before moving on'.",
+    "- The last cluster is '## Common mistakes and cheat sheet'.",
+    "- No maths notation unless the topic needs it.",
     "exercises: exactly 4, in order: one warm-up, two core, one stretch. Each one practises the theory directly.",
     "- prompt: Markdown. State the task, the exact function name and signature (or the exact output), and one or two examples of input and output.",
     `- starter: ${langName} code to start from, with the signature in place and a TODO comment where the work goes. Never the solution.`,
@@ -807,4 +811,100 @@ export async function aiRun(
     .filter(Boolean)
     .join("\n");
   return structured(AiRunSchema, [ask_(prompt)], { maxTokens: 8_000, effort: "medium", h });
+}
+
+/* ------------------------------------------------------------------ */
+/* Roadmaps                                                            */
+/* ------------------------------------------------------------------ */
+
+const PEDAGOGY =
+  "Teach by chunking: split the material into clusters of ideas that belong together and can be learned in one sitting, ordered so each builds on the ones before (foundations first, then core, then advanced). " +
+  "A good cluster holds 3 to 7 related ideas, takes 15 to 60 minutes, and ends with something the student can do or explain.";
+
+const RoadmapSchema = z.object({
+  subject: z.string(),
+  overview: z.string(),
+  strategy: z.array(z.string()),
+  clusters: z.array(
+    z.object({
+      title: z.string(),
+      summary: z.string(),
+      pageFrom: z.number().int(),
+      pageTo: z.number().int(),
+      minutes: z.number().int(),
+      keyIdeas: z.array(z.string()),
+      approach: z.array(z.string()),
+      checkpoint: z.string(),
+      checkpointAnswer: z.string(),
+      level: z.enum(["foundation", "core", "advanced"]),
+      dependsOn: z.array(z.number().int()),
+    }),
+  ),
+});
+export type RoadmapOut = z.infer<typeof RoadmapSchema>;
+
+const ROADMAP_FIELDS = [
+  "- subject: a short name for what is being learned.",
+  "- overview: 2 to 4 sentences: what the whole covers and how the clusters connect.",
+  "- strategy: 3 to 5 short steps for tackling the whole roadmap (order, pacing across days, when to review, how to know you're ready).",
+  "- clusters: usually 4 to 10, in learning order. For each:",
+  "  - title: specific, e.g. 'Supply, demand and equilibrium', never 'Part 2'.",
+  "  - summary: 2 or 3 plain sentences on what this cluster teaches and why it matters.",
+  "  - pageFrom, pageTo: the pages it spans in the material (0 when there is no material).",
+  "  - minutes: realistic study time for a student meeting it for the first time.",
+  "  - keyIdeas: 3 to 6 specific ideas, terms or skills, each a short phrase.",
+  "  - approach: 3 to 5 concrete steps for studying THIS cluster, fitted to its content: e.g. 'Draw the cycle from memory', 'Work the two examples on p. 14 before reading the solution', 'Make cards for the five definitions'. Not generic advice.",
+  "  - checkpoint: one question to answer from memory before moving on; checkpointAnswer: a model answer in 1 to 3 sentences.",
+  "  - level: foundation, core or advanced.",
+  "  - dependsOn: 0-based indices of earlier clusters this one needs.",
+];
+
+export async function buildRoadmap(doc: EngineDoc | null, subject: string, h?: StreamHandlers): Promise<{ value: RoadmapOut; note?: string }> {
+  const blocks: BetaContentBlockParam[] = [];
+  let note: string | undefined;
+  if (doc) {
+    const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true });
+    blocks.push(...m.blocks);
+    note = m.note;
+  }
+  const prompt = [
+    doc
+      ? `Build a study roadmap for this document${subject.trim() ? ` (the student's focus: ${subject.trim()})` : ""}. Cover all of it; page numbers refer to the [Page n] labels.`
+      : `Build a study roadmap for learning: ${subject.trim()}. Plan it as a well-structured course a university student could follow on their own.`,
+    PEDAGOGY,
+    ...ROADMAP_FIELDS,
+  ].join("\n");
+  const value = await structured(RoadmapSchema, [...blocks, ask_(prompt)], { maxTokens: 16_000, effort: "medium", h });
+  return { value, note };
+}
+
+/** A focused lesson on one cluster, in small steps. */
+export async function teachCluster(
+  doc: EngineDoc | null,
+  subject: string,
+  cluster: { title: string; summary: string; keyIdeas: string[]; pages?: { from: number; to: number } },
+  outline: string[],
+  h: StreamHandlers,
+): Promise<string> {
+  const blocks: BetaContentBlockParam[] = [];
+  if (doc) {
+    const pages = cluster.pages ? doc.pages.filter((p) => p.n >= cluster.pages!.from && p.n <= cluster.pages!.to) : doc.pages;
+    const m = await material([{ doc, pages: pages.length ? pages : doc.pages }], { citations: false, cache: false });
+    blocks.push(...m.blocks);
+  }
+  const prompt = [
+    `Teach me the cluster "${cluster.title}" of ${subject}.`,
+    `What it covers: ${cluster.summary} Key ideas: ${cluster.keyIdeas.join("; ")}.`,
+    `Where it sits in the roadmap: ${outline.map((t, i) => `${i + 1}. ${t}`).join(" · ")}`,
+    doc ? "Teach from the material provided, citing pages as (p. n). Add general knowledge only where the material is thin, and say so." : "",
+    "Format, in Markdown:",
+    "1. One line: what you'll be able to do after this cluster.",
+    "2. The ideas as small numbered chunks (## 1 · Name). Each chunk: a plain explanation in 2 to 5 sentences, one concrete example or worked case, and a one-line 'In short:' takeaway.",
+    "3. '## How the pieces connect': a short paragraph or a small diagram in a list.",
+    "4. '## Check yourself': three questions from easy to hard, with answers hidden in <details><summary>Answer</summary>...</details>.",
+    "Keep it tight: about 500 to 900 words. Write maths in LaTeX between $...$.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return streamText([...blocks, ask_(prompt)], { maxTokens: 8_000, effort: "medium", h });
 }

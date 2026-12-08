@@ -10,6 +10,7 @@ import {
   Pause,
   Play,
   Plus,
+  Route,
   Search,
   Settings as SettingsIcon,
   Sun,
@@ -35,6 +36,7 @@ const Planner = lazy(() => import("./views/Planner"));
 const Focus = lazy(() => import("./views/Focus"));
 const Languages = lazy(() => import("./views/Languages"));
 const CodeView = lazy(() => import("./views/Code"));
+const RoadmapView = lazy(() => import("./views/RoadmapView"));
 const Progress = lazy(() => import("./views/Progress"));
 const Settings = lazy(() => import("./views/Settings"));
 
@@ -49,6 +51,7 @@ const VIEWS: Record<View, ComponentType> = {
   focus: Focus,
   language: Languages,
   code: CodeView,
+  roadmap: RoadmapView,
   progress: Progress,
   settings: Settings,
 };
@@ -56,6 +59,7 @@ const VIEWS: Record<View, ComponentType> = {
 const NAV: { view: View; label: string; icon: ComponentType<{ "aria-hidden"?: boolean }> }[] = [
   { view: "today", label: "Today", icon: Sun },
   { view: "library", label: "Library", icon: LibraryIcon },
+  { view: "roadmap", label: "Roadmap", icon: Route },
   { view: "review", label: "Review", icon: Layers },
   { view: "practice", label: "Practice", icon: Trophy },
   { view: "ask", label: "Ask", icon: MessageSquareText },
@@ -120,6 +124,7 @@ export function App() {
       focus: "Focus",
       language: "Languages",
       code: "Code",
+      roadmap: "Roadmap",
       progress: "Progress",
       settings: "Settings",
     };
