@@ -1,7 +1,9 @@
-import { FileUp, SquarePlay } from "lucide-react";
+import { Download, FileUp, SquarePlay } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { addVideo } from "../lib/ingest";
-import { embedUrl, fetchVideoInfo, parseTranscript, parseYouTubeId } from "../lib/youtube";
+import { href } from "../lib/router";
+import { useSettings } from "../lib/settings";
+import { embedUrl, fetchTranscript, fetchVideoInfo, parseTranscript, parseYouTubeId } from "../lib/youtube";
 import { errorText, toast } from "./ui";
 
 /**
@@ -14,6 +16,10 @@ export function YouTubeAdder({ courseId, submitLabel = "Add video", onAdded }: {
   const [author, setAuthor] = useState("");
   const [transcript, setTranscript] = useState("");
   const [busy, setBusy] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [fetchErr, setFetchErr] = useState("");
+  const tried = useRef<string | null>(null);
+  const key = useSettings().transcriptKey.trim();
   const fileRef = useRef<HTMLInputElement>(null);
   const id = parseYouTubeId(link);
   const parsed = transcript.trim() ? parseTranscript(transcript) : null;
@@ -31,6 +37,31 @@ export function YouTubeAdder({ courseId, submitLabel = "Add video", onAdded }: {
       live = false;
     };
   }, [id]);
+
+  const getTranscript = async (vid: string, signal?: AbortSignal) => {
+    setFetching(true);
+    setFetchErr("");
+    try {
+      const r = await fetchTranscript(vid, key, signal);
+      setTranscript(r.text);
+      if (r.title) setTitle((t) => t || r.title!);
+      if (r.author) setAuthor((a) => a || r.author!);
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setFetchErr(errorText(e));
+    } finally {
+      if (!signal?.aborted) setFetching(false);
+    }
+  };
+
+  // With a key, fetch the transcript as soon as a valid link is in, once per video.
+  useEffect(() => {
+    if (!id || !key || transcript.trim() || tried.current === id) return;
+    tried.current = id;
+    const ctl = new AbortController();
+    void getTranscript(id, ctl.signal);
+    return () => ctl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, key]);
 
   const submit = async () => {
     if (!id) return toast("Paste a YouTube link first.");
@@ -70,10 +101,18 @@ export function YouTubeAdder({ courseId, submitLabel = "Add video", onAdded }: {
       <div className="field">
         <div className="between">
           <span className="caps">Transcript</span>
-          <button type="button" className="btn tiny ghost" onClick={() => fileRef.current?.click()}>
-            <FileUp aria-hidden="true" />
-            Use a .srt or .vtt file
-          </button>
+          <span className="cluster" style={{ gap: 6 }}>
+            {key && id && (
+              <button type="button" className="btn tiny ghost" onClick={() => void getTranscript(id)} disabled={fetching}>
+                <Download aria-hidden="true" />
+                {fetching ? "Fetching…" : transcript.trim() ? "Fetch again" : "Fetch transcript"}
+              </button>
+            )}
+            <button type="button" className="btn tiny ghost" onClick={() => fileRef.current?.click()}>
+              <FileUp aria-hidden="true" />
+              Use a .srt or .vtt file
+            </button>
+          </span>
           <input
             ref={fileRef}
             type="file"
@@ -86,7 +125,16 @@ export function YouTubeAdder({ courseId, submitLabel = "Add video", onAdded }: {
             }}
           />
         </div>
-        <details className="yt-howto" open={!transcript}>
+        {key ? (
+          <p className={`hint mono ${fetchErr ? "error" : ""}`} role="status">
+            {fetching ? "Fetching the transcript from TranscriptYT…" : fetchErr ? fetchErr : id ? (transcript.trim() ? "Transcript filled in automatically. Edit it if you like." : "Paste a link and the transcript fills in automatically.") : "Paste a link and the transcript fills in automatically."}
+          </p>
+        ) : (
+          <p className="hint mono">
+            Want it filled in automatically? Add a TranscriptYT key in <a href={href("settings")}>Settings</a>.
+          </p>
+        )}
+        <details className="yt-howto" open={!transcript && (!key || !!fetchErr)}>
           <summary className="small">How to copy a transcript from YouTube (30 seconds)</summary>
           <ol className="small">
             <li>Open the video on youtube.com and press <b>…more</b> under the title.</li>

@@ -1,4 +1,5 @@
 import { Download, Eye, EyeOff, KeyRound, RotateCcw, Trash2, Upload } from "lucide-react";
+import { transcriptUsage } from "../lib/youtube";
 import { refreshGame } from "../lib/game";
 import { useEffect, useRef, useState } from "react";
 import { Note, confirmAction, download, errorText, toast } from "../components/ui";
@@ -53,6 +54,8 @@ export default function Settings() {
         <p className="muted measure">Everything you add stays in this browser. Nothing is uploaded unless you turn on Claude, and then only the pages a request needs go straight to Anthropic.</p>
         </div>
       </header>
+
+      <TranscriptKey />
 
       <section className="set-group" aria-labelledby="s-ai">
         <h2 id="s-ai" className="caps rule-head">
@@ -415,5 +418,79 @@ function Num({ label, note, value, min, max, unit, onChange }: { label: string; 
         {unit && <span className="mono faint">{unit}</span>}
       </div>
     </div>
+  );
+}
+
+/** TranscriptYT key: fills YouTube transcripts in automatically. */
+function TranscriptKey() {
+  const s = useSettings();
+  const [draft, setDraft] = useState(s.transcriptKey);
+  const [show, setShow] = useState(false);
+  const [test, setTest] = useState<{ state: "idle" | "busy" | "ok" | "fail"; text?: string }>({ state: "idle" });
+  const save = async () => {
+    const key = draft.trim();
+    setTest({ state: "busy" });
+    try {
+      const u = await transcriptUsage(key);
+      setSettings({ transcriptKey: key });
+      setTest({ state: "ok", text: `Key works${u.plan ? ` · ${u.plan.toLowerCase()} plan` : ""} · ${u.credits} credits left. Each transcript costs 1.` });
+    } catch (e) {
+      setTest({ state: "fail", text: errorText(e) });
+    }
+  };
+  return (
+    <section className="set-group" aria-labelledby="s-yt">
+      <h2 id="s-yt" className="caps rule-head">
+        YouTube transcripts
+        <span className="aside mono">{s.transcriptKey ? "Automatic" : "Paste by hand"}</span>
+      </h2>
+      <div className="set-row">
+        <div className="set-label">
+          <label className="set-name" htmlFor="yt-key">
+            TranscriptYT key
+          </label>
+          <span className="muted small">
+            With a key from transcript-yt.com (Dashboard → API keys), pasting a YouTube link fills in its transcript by itself. The key stays in this browser and is sent only to transcript-yt.com. Each video costs 1 credit; Folio never asks for paid AI transcription.
+          </span>
+        </div>
+        <div className="stack tight">
+          <div className="cluster key-field">
+            <input
+              id="yt-key"
+              className="input mono"
+              type={show ? "text" : "password"}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="ts_live_…"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button className="icon-btn" onClick={() => setShow((x) => !x)} aria-label={show ? "Hide key" : "Show key"}>
+              {show ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
+          <div className="cluster">
+            <button className="btn small primary" onClick={save} disabled={!draft.trim() || test.state === "busy"}>
+              <KeyRound aria-hidden="true" />
+              {test.state === "busy" ? "Testing…" : "Save and test"}
+            </button>
+            {s.transcriptKey && (
+              <button
+                className="btn small ghost"
+                onClick={() => {
+                  setDraft("");
+                  setSettings({ transcriptKey: "" });
+                  setTest({ state: "idle" });
+                }}
+              >
+                Remove key
+              </button>
+            )}
+          </div>
+          {test.state === "ok" && <p className="ok-text mono small">{test.text}</p>}
+          {test.state === "fail" && <Note kind="error">{test.text}</Note>}
+        </div>
+      </div>
+    </section>
   );
 }

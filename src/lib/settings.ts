@@ -19,6 +19,8 @@ export const DEPTHS: { id: Depth; label: string; note: string }[] = [
 
 export interface Settings {
   apiKey: string;
+  /** TranscriptYT key (transcript-yt.com) for fetching YouTube transcripts. */
+  transcriptKey: string;
   /** "auto" uses Claude when a key is present; "offline" never sends anything. */
   engine: "auto" | "offline";
   model: ModelId;
@@ -46,6 +48,7 @@ export interface Settings {
 
 const DEFAULTS: Settings = {
   apiKey: "",
+  transcriptKey: "",
   engine: "auto",
   model: "claude-opus-5-5",
   depth: "medium",
