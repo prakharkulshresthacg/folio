@@ -3251,3 +3251,300 @@ rect.heat-cell:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Cheat sheet + mind map ---------- */
+.sheet-build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.cheat-sheet {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--rule-2);
+  background: var(--ground-raise);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.cs-head {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule-ink);
+}
+.cs-cat {
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+.cs-title {
+  font-stretch: 125%;
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.cs-core {
+  font-size: 1rem;
+  color: var(--ink);
+  max-width: 75ch;
+}
+.cs-blocks {
+  columns: 2 260px;
+  column-gap: 12px;
+}
+.cs-blocks .cs-box {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+.cs-box {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+}
+.cs-box-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cs-box ul,
+.cs-box ol {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.1em;
+  color: var(--ink-2);
+}
+.cs-box li::marker {
+  color: var(--ink-3);
+}
+.cs-lower {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+.cs-terms dl {
+  display: grid;
+  gap: 4px;
+}
+.cs-terms dt {
+  display: inline;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cs-terms dt::after {
+  content: " · ";
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.cs-terms dd {
+  display: inline;
+  margin: 0;
+  color: var(--ink-2);
+}
+.cs-formulas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.cs-expr {
+  color: var(--ink);
+}
+.cs-note {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+.cs-terms .cs-box-title::before,
+.cs-formulas .cs-box-title::before,
+.cs-traps .cs-box-title::before,
+.cs-recall .cs-box-title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  align-self: center;
+}
+.cs-terms .cs-box-title::before {
+  background: var(--code-white);
+}
+.cs-formulas .cs-box-title::before {
+  background: var(--code-yellow);
+}
+.cs-traps .cs-box-title::before {
+  background: var(--code-red);
+}
+.cs-recall .cs-box-title::before {
+  background: var(--code-blue);
+}
+.cs-terms .cs-box-title,
+.cs-formulas .cs-box-title,
+.cs-traps .cs-box-title,
+.cs-recall .cs-box-title {
+  justify-content: flex-start;
+}
+.sheet-pg {
+  font-size: 0.64rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.sheet-pg:hover {
+  color: var(--ink);
+}
+
+/* Print: only the sheet, black on white, squeezed onto one A4 page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 9mm;
+  }
+  html.printing-sheet body * {
+    visibility: hidden;
+  }
+  html.printing-sheet .cheat-sheet,
+  html.printing-sheet .cheat-sheet * {
+    visibility: visible;
+  }
+  html.printing-sheet body,
+  html.printing-sheet .app,
+  html.printing-sheet .main {
+    background: #fff !important;
+  }
+  html.printing-sheet .cheat-sheet {
+    position: absolute;
+    inset: 0 0 auto 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    color: #000;
+    font-size: 8.4pt;
+    line-height: 1.28;
+    gap: 6pt;
+    --ink: #000;
+    --ink-2: #1a1a1a;
+    --ink-3: #555;
+    --rule: #bbb;
+    --rule-2: #888;
+    --rule-ink: #000;
+  }
+  html.printing-sheet .cs-blocks {
+    columns: 3;
+    column-gap: 6pt;
+  }
+  html.printing-sheet .cs-blocks .cs-box {
+    margin-bottom: 6pt;
+  }
+  html.printing-sheet .cs-lower {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6pt;
+  }
+  html.printing-sheet .cs-box {
+    padding: 4pt 6pt;
+  }
+  html.printing-sheet .cs-title {
+    font-size: 12pt;
+  }
+  html.printing-sheet .cs-core {
+    font-size: 9.5pt;
+  }
+  html.printing-sheet .sheet-pg {
+    text-decoration: none;
+  }
+}
+
+/* ---------- Photo notes ---------- */
+.photo-drop svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
+  color: var(--ink-2);
+}
+.photo-drop .hint {
+  max-width: 60ch;
+}
+.photo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.photo-actions {
+  margin-left: auto;
+}
+.photo-pages {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+}
+.photo-page {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.photo-thumb {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.photo-thumb img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  background: var(--ground-sunk);
+  border: 1px solid var(--rule);
+}
+.photo-thumb .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+.photo-thumb .icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.photo-text .textarea {
+  min-height: 200px;
+}
+.photo-progress {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: var(--rule);
+}
+.photo-progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink);
+  transition: width 200ms var(--ease-out);
+}
+@media (max-width: 640px) {
+  .photo-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Five ways to add material: let the tab row wrap instead of widening the panel. */
+.add-panel {
+  min-width: 0;
+}
+.add-controls .seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+  height: auto;
+}
+.add-controls .seg > button {
+  flex: 1 1 auto;
+}

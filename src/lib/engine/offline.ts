@@ -3,7 +3,7 @@
  * extractive summaries, definition mining, cloze cards, quiz generation,
  * retrieval answers with page citations, and answer grading.
  */
-import type { Citation, MapNode, TutorMode } from "../db";
+import type { CheatSheet, Citation, MapNode, TutorMode } from "../db";
 import { uid } from "../db";
 import {
   BM25,
@@ -851,4 +851,54 @@ export function podcast(doc: EngineDoc, range: PageRange): PodcastLine[] {
   }
   lines.push({ speaker: "A", text: "That's the overview. Now test yourself with the flashcards." });
   return lines;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Cheat sheet                                                         */
+/* ------------------------------------------------------------------ */
+
+const FORMULA = /[=≈≤≥≠∝]|[\\](frac|sum|int|sqrt)|\^\d|[∑∫√∂∇]/;
+const TRAP = /\b(common (mistake|error|misconception)|be careful|careful|do not confuse|don't confuse|not the same|is not|are not|unlike|however|except|exception|note that|beware|often mistaken)\b/i;
+
+/** The whole document squeezed onto one page, built from its own sentences. */
+export function makeSheet(doc: EngineDoc): CheatSheet {
+  const b = breakdown(doc);
+  const inv = inventory(doc);
+  const short = (t: string, n: number) => truncate(t.replace(/\s+/g, " ").trim(), n);
+  const blocks = b.sections
+    .filter((sec) => !/^opening pages$/i.test(sec.title))
+    .slice(0, 8)
+    .map((sec) => ({
+      title: short(sec.title, 48),
+      page: sec.page,
+      lines: (sec.points.length ? sec.points : [sec.summary]).slice(0, 3).map((l) => short(l, 130)),
+    }));
+  const terms = b.terms.slice(0, 12).map((t) => ({ term: short(t.term, 40), def: short(t.definition, 120), page: t.page }));
+  const seen = new Set<string>();
+  const formulas: CheatSheet["formulas"] = [];
+  for (const pg of doc.pages) {
+    for (const raw of pg.text.split(/\n+/)) {
+      const line = raw.trim();
+      if (formulas.length >= 8) break;
+      if (line.length < 5 || line.length > 140 || !FORMULA.test(line) || wordCount(line) > 22) continue;
+      const k = line.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      formulas.push({ expr: line, note: "", page: pg.n });
+    }
+  }
+  const traps = inv.sentences
+    .filter((x) => TRAP.test(x.text) && wordCount(x.text) <= 32)
+    .sort((a, c) => c.score - a.score)
+    .slice(0, 4)
+    .map((x) => short(x.text, 140));
+  return {
+    core: short(b.tldr, 220),
+    blocks,
+    terms,
+    formulas,
+    traps,
+    recall: b.examQuestions.slice(0, 5),
+  };
 }

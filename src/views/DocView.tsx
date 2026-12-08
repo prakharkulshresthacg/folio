@@ -16,7 +16,7 @@ const AskTab = lazy(() => import("./doc/AskTab"));
 const CardsTab = lazy(() => import("./doc/CardsTab"));
 const QuizTab = lazy(() => import("./doc/QuizTab"));
 const NotesTab = lazy(() => import("./doc/NotesTab"));
-const MapTab = lazy(() => import("./doc/MapTab"));
+const SheetTab = lazy(() => import("./doc/SheetTab"));
 const ListenTab = lazy(() => import("./doc/ListenTab"));
 const TeachTab = lazy(() => import("./doc/TeachTab"));
 
@@ -28,7 +28,7 @@ const TOOLS: { id: Tool; label: string; C: ComponentType<ToolProps> }[] = [
   { id: "cards", label: "Cards", C: CardsTab },
   { id: "quiz", label: "Quiz", C: QuizTab },
   { id: "notes", label: "Notes", C: NotesTab },
-  { id: "map", label: "Map", C: MapTab },
+  { id: "map", label: "Sheet + Map", C: SheetTab },
   { id: "listen", label: "Listen", C: ListenTab },
   { id: "teach", label: "Teach back", C: TeachTab },
 ];
@@ -121,7 +121,7 @@ export default function DocView() {
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             />
             <span className="mono faint">
-              {doc.kind === "pdf" ? "PDF" : doc.origin === "recording" ? "Recording" : "Text"} · {doc.pageCount} pages · {doc.wordCount.toLocaleString()} words
+              {doc.kind === "pdf" ? "PDF" : doc.origin === "recording" ? "Recording" : doc.origin === "photo" ? "Photo notes" : doc.origin === "youtube" ? "YouTube video" : "Text"} · {doc.pageCount} page{doc.pageCount === 1 ? "" : "s"} · {doc.wordCount.toLocaleString()} words
               {doc.sample ? " · Sample written for Folio" : ""}
             </span>
           </div>

@@ -470,3 +470,27 @@
     opacity: 0;
   }
 }
+
+/* Let the search field give way so the meter and Add material always fit. */
+.topbar .search-btn {
+  min-width: 0;
+}
+.topbar .search-btn .grow {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1280px) {
+  .topbar .date {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .topbar .search-btn .grow {
+    display: none;
+  }
+  .topbar .search-btn {
+    flex: 0 0 auto;
+  }
+}

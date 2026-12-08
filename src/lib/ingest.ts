@@ -84,6 +84,33 @@ export async function addText(opts: { title: string; text: string; origin: DocRe
   return saveDoc(rec, pages);
 }
 
+/** Photo notes: one page per photo, in the order taken. */
+export async function addPhotoNotes(opts: { title: string; pages: string[]; courseId?: string }): Promise<string> {
+  const pages = opts.pages
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((text) => ({ text, headings: text.split(/\n/).filter((l) => /^#{1,3}\s/.test(l)).map((l) => l.replace(/^#+\s*/, "")).slice(0, 4) }));
+  if (!pages.length) throw new Error("None of the photos had readable text.");
+  const now = Date.now();
+  const rec: DocRecord = {
+    id: uid(),
+    catalog: await nextCatalog(),
+    title: opts.title.trim() || "Photo notes",
+    kind: "text",
+    origin: "photo",
+    courseId: opts.courseId,
+    createdAt: now,
+    openedAt: now,
+    pageCount: pages.length,
+    lastPage: 1,
+    wordCount: pages.reduce((s, p) => s + wordCount(p.text), 0),
+    outline: outlineFrom(pages),
+    status: "ready",
+    readPages: [],
+  };
+  return saveDoc(rec, pages);
+}
+
 /** A YouTube video with its transcript. Pages are stretches of the video. */
 export async function addVideo(opts: { youtubeId: string; title: string; author?: string; transcript: string; courseId?: string }): Promise<string> {
   const { segments, timed } = parseTranscript(opts.transcript);

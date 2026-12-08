@@ -32,7 +32,7 @@ export interface DocRecord {
   title: string;
   kind: "pdf" | "text";
   /** Where text documents came from. */
-  origin?: "paste" | "file" | "recording" | "sample" | "youtube";
+  origin?: "paste" | "file" | "recording" | "sample" | "youtube" | "photo";
   /** A YouTube video: its id and the start time (seconds) of each transcript page. */
   video?: { youtubeId: string; starts: number[]; author?: string; timed: boolean };
   courseId?: string;
@@ -209,6 +209,23 @@ export interface MapNode {
   label: string;
   page?: number;
   children: MapNode[];
+}
+
+/** One-page cheat sheet: the whole document on a single printable page. */
+export interface CheatSheet {
+  /** The one idea to remember if you remember nothing else. */
+  core: string;
+  blocks: { title: string; page?: number; lines: string[] }[];
+  terms: { term: string; def: string; page?: number }[];
+  formulas: { expr: string; note: string; page?: number }[];
+  traps: string[];
+  recall: string[];
+}
+
+export interface CheatSheetRecord extends CheatSheet {
+  docId: string;
+  source: Engine;
+  createdAt: number;
 }
 
 export interface MindMapRecord {
@@ -407,6 +424,7 @@ export const db = new Dexie("folio") as Dexie & {
   exams: EntityTable<Exam, "id">;
   sessions: EntityTable<StudySession, "id">;
   maps: EntityTable<MindMapRecord, "docId">;
+  sheets: EntityTable<CheatSheetRecord, "docId">;
   breakdowns: EntityTable<Breakdown, "docId">;
   kv: EntityTable<KvRecord, "key">;
   texts: EntityTable<LangText, "id">;
@@ -444,6 +462,10 @@ db.version(4).stores({
   roadmaps: "id, docId, createdAt",
 });
 
+db.version(5).stores({
+  sheets: "docId",
+});
+
 export const uid = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -471,7 +493,7 @@ export async function docPages(docId: string): Promise<PageRecord[]> {
 export async function deleteDoc(docId: string): Promise<void> {
   await db.transaction(
     "rw",
-    [db.docs, db.pages, db.files, db.cards, db.reviews, db.quizzes, db.attempts, db.threads, db.notes, db.maps, db.breakdowns],
+    [db.docs, db.pages, db.files, db.cards, db.reviews, db.quizzes, db.attempts, db.threads, db.notes, db.maps, db.sheets, db.breakdowns],
     async () => {
       await db.docs.delete(docId);
       await db.pages.where("docId").equals(docId).delete();
@@ -483,6 +505,7 @@ export async function deleteDoc(docId: string): Promise<void> {
       await db.threads.where("docId").equals(docId).delete();
       await db.notes.where("docId").equals(docId).delete();
       await db.maps.delete(docId);
+      await db.sheets.delete(docId);
       await db.breakdowns.delete(docId);
     },
   );
@@ -494,7 +517,7 @@ export async function deleteDoc(docId: string): Promise<void> {
 
 const TABLES = [
   "courses", "docs", "pages", "cards", "reviews", "quizzes", "attempts", "threads",
-  "notes", "exams", "sessions", "maps", "breakdowns", "kv", "texts", "lessons", "roadmaps",
+  "notes", "exams", "sessions", "maps", "sheets", "breakdowns", "kv", "texts", "lessons", "roadmaps",
 ] as const;
 
 async function blobToDataUrl(blob: Blob): Promise<string> {

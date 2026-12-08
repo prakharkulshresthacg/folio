@@ -2,7 +2,7 @@
  * One door to both engines. Claude runs when a key is set; on any failure the
  * offline engine answers instead and the result carries a note saying why.
  */
-import { db, docPages, type DocRecord, type MapNode } from "../db";
+import { db, docPages, type CheatSheet, type DocRecord, type MapNode } from "../db";
 import { arrayBufferToBase64 } from "../pdf";
 import { claudeOn } from "../settings";
 import * as claude from "./claude";
@@ -92,6 +92,9 @@ export const makeNotes = (doc: EngineDoc, range: PageRange, style: "cornell" | "
 
 export const makeMap = (doc: EngineDoc, h?: StreamHandlers): Promise<EngineResult<MapNode>> =>
   route(() => claude.makeMap(doc, h), () => off.makeMap(doc));
+
+export const makeSheet = (doc: EngineDoc, h?: StreamHandlers): Promise<EngineResult<CheatSheet>> =>
+  route(() => claude.makeSheet(doc, h), () => off.makeSheet(doc));
 
 export const podcast = (doc: EngineDoc, range: PageRange, h?: StreamHandlers): Promise<EngineResult<PodcastLine[]>> =>
   route(() => claude.podcast(doc, range, h), () => off.podcast(doc, range));

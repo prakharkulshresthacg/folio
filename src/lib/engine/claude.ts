@@ -12,7 +12,7 @@ import type {
   BetaTextBlockParam,
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import * as z from "zod/v4";
-import type { Citation, MapNode, TutorMode } from "../db";
+import type { CheatSheet, Citation, MapNode, TutorMode } from "../db";
 import { fmtCatalog, uid } from "../db";
 import { getSettings, type Depth, type ModelId } from "../settings";
 import { BM25 } from "../text";
@@ -586,6 +586,63 @@ export async function makeMap(doc: EngineDoc, h?: StreamHandlers): Promise<{ val
     out.branches.map((b) => node(b.label, b.page, b.children.map((c) => node(c.label, c.page, c.children.map((l) => node(l.label, l.page)))))),
   );
   return { value: root, note: m.note };
+}
+
+/** Read one photo of notes, handwriting included, into clean text. */
+export async function transcribePhoto(img: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }, h?: StreamHandlers): Promise<string> {
+  return streamText(
+    [
+      { type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } },
+      ask_(
+        "Transcribe these study notes exactly as written, including handwriting. Keep the author's words, order and line breaks; do not summarise, correct or add anything. " +
+          "Headings on their own line. Bullets as '- '. Maths and formulas in LaTeX wrapped in $…$. Tables as Markdown tables. " +
+          "A diagram or drawing becomes one line: [Diagram: what it shows, with its labels]. Mark an illegible word as [?]. Output only the transcription.",
+      ),
+    ],
+    { maxTokens: 6000, effort: "low", h },
+  );
+}
+
+const SheetSchema = z.object({
+  core: z.string(),
+  blocks: z.array(z.object({ title: z.string(), page: z.number().int(), lines: z.array(z.string()) })),
+  terms: z.array(z.object({ term: z.string(), def: z.string(), page: z.number().int() })),
+  formulas: z.array(z.object({ expr: z.string(), note: z.string(), page: z.number().int() })),
+  traps: z.array(z.string()),
+  recall: z.array(z.string()),
+});
+
+export async function makeSheet(doc: EngineDoc, h?: StreamHandlers): Promise<{ value: CheatSheet; note?: string }> {
+  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true });
+  const out = await structured(
+    SheetSchema,
+    [
+      ...m.blocks,
+      ask_(
+        "Write a one-page exam cheat sheet for this document: everything a student needs the night before, and nothing else. It must fit on one printed A4 page, so be telegraphic. " +
+          "core: the single most important idea, one sentence. " +
+          "blocks: 4 to 8 topic boxes in the document's order; title at most five words; 2 to 4 lines each, every line at most 14 words, facts and relationships not prose, arrows (→) welcome. " +
+          "terms: up to 12 key terms, each def at most 14 words. " +
+          "formulas: every formula, equation, rule or fixed value worth memorising (up to 10), expr in LaTeX wrapped in $…$ when it is maths, note says what it is for in at most 8 words; empty if the subject has none. " +
+          "traps: 2 to 5 common mistakes or easily confused pairs, each one line. " +
+          "recall: 3 to 5 quick self-test questions. " +
+          "page is where it is explained (0 if unsure). Only use the document's content.",
+      ),
+    ],
+    { maxTokens: 8000, h },
+  );
+  const pg = (n: number) => (n > 0 ? n : undefined);
+  return {
+    value: {
+      core: out.core,
+      blocks: out.blocks.map((x) => ({ ...x, page: pg(x.page) })),
+      terms: out.terms.map((x) => ({ ...x, page: pg(x.page) })),
+      formulas: out.formulas.map((x) => ({ ...x, page: pg(x.page) })),
+      traps: out.traps,
+      recall: out.recall,
+    },
+    note: m.note,
+  };
 }
 
 const PodcastSchema = z.object({ lines: z.array(z.object({ speaker: z.enum(["A", "B"]), text: z.string() })) });
