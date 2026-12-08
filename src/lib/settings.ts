@@ -46,9 +46,12 @@ export interface Settings {
   dailyXpGoal: number;
 }
 
+/** Optional key from a local, git-ignored .env.local (VITE_TRANSCRIPT_KEY). */
+const LOCAL_TRANSCRIPT_KEY: string = (import.meta.env.VITE_TRANSCRIPT_KEY as string | undefined)?.trim() ?? "";
+
 const DEFAULTS: Settings = {
   apiKey: "",
-  transcriptKey: "",
+  transcriptKey: LOCAL_TRANSCRIPT_KEY,
   engine: "auto",
   model: "claude-opus-5-5",
   depth: "medium",
@@ -80,6 +83,7 @@ function load(): Settings {
     const parsed = JSON.parse(raw) as Partial<Settings>;
     const merged = { ...DEFAULTS, ...parsed };
     if (!MODELS.some((m) => m.id === merged.model)) merged.model = DEFAULTS.model;
+    if (!merged.transcriptKey) merged.transcriptKey = LOCAL_TRANSCRIPT_KEY;
     return merged;
   } catch {
     return { ...DEFAULTS };
