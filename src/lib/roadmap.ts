@@ -1,9 +1,10 @@
-import { db, uid, type Roadmap, type RoadmapCluster } from "./db";
+import { db, uid, type DocRecord, type Roadmap, type RoadmapCluster } from "./db";
+import { fmtTime } from "./youtube";
 import { loadEngineDoc, type EngineDoc } from "./engine";
 import * as claude from "./engine/claude";
 import * as off from "./engine/offline";
 import { claudeOn } from "./settings";
-import { truncate, wordCount } from "./text";
+import { capitalize, truncate, wordCount } from "./text";
 
 /*
  * Roadmaps: a file or subject split into clusters of ideas to learn in order,
@@ -89,10 +90,10 @@ export async function build(id: string): Promise<void> {
       } catch (err) {
         const e = claude.toAIError(err);
         if (!doc) throw e;
-        patch = { ...offlineRoadmap(doc), note: `${e.message} Built offline instead.` };
+        patch = { ...offlineRoadmap(doc, rec.docId ? (await db.docs.get(rec.docId))?.video : undefined), note: `${e.message} Built offline instead.` };
       }
     } else {
-      patch = offlineRoadmap(doc!);
+      patch = offlineRoadmap(doc!, rec.docId ? (await db.docs.get(rec.docId))?.video : undefined);
     }
     await db.roadmaps.update(id, { ...patch, status: "ready", progress: {} });
   } catch (err) {
@@ -115,7 +116,7 @@ export async function markStaleRoadmaps(): Promise<void> {
 const MAX_CLUSTERS = 8;
 
 /** Groups the document's sections into at most eight clusters of similar size. */
-export function offlineRoadmap(doc: EngineDoc): Partial<Roadmap> {
+export function offlineRoadmap(doc: EngineDoc, video?: DocRecord["video"]): Partial<Roadmap> {
   const inv = off.inventory(doc);
   const words = (from: number, to: number) => inv.pages.filter((p) => p.n >= from && p.n <= to).reduce((n, p) => n + wordCount(p.text), 0);
   const secs = inv.sections.map((s) => ({ ...s, words: words(s.from, s.to) })).filter((s) => s.words > 0);
@@ -151,9 +152,17 @@ export function offlineRoadmap(doc: EngineDoc): Partial<Roadmap> {
     const own = inv.phrases.filter((p) => inv.sentences.some((s) => s.page >= from && s.page <= to && s.text.toLowerCase().includes(p.phrase.toLowerCase())));
     const defs = inv.defs.filter((d) => d.page >= from && d.page <= to);
     const keyIdeas = [...new Set([...defs.map((d) => d.term), ...own.map((p) => p.phrase)])].slice(0, 5);
-    const title = g.length === 1 ? g[0].title : `${truncate(g[0].title, 40)} to ${truncate(g[g.length - 1].title, 40)}`;
+    const generic = (t: string) => /^(pages? \d|opening pages)/i.test(t);
+    const title =
+      generic(g[0].title) && keyIdeas.length
+        ? capitalize(keyIdeas.slice(0, 2).join(" and "))
+        : g.length === 1
+          ? g[0].title
+          : `${truncate(g[0].title, 40)} to ${truncate(g[g.length - 1].title, 40)}`;
     const minutes = Math.max(10, Math.round((w / 130) * 1.5 / 5) * 5);
-    const pageLabel = from === to ? `p. ${from}` : `pp. ${from}–${to}`;
+    const t0 = video?.timed ? video.starts[from - 1] : undefined;
+    const t1 = video?.timed ? video.starts[to] : undefined;
+    const pageLabel = t0 !== undefined ? `the video from ${fmtTime(t0)} to ${t1 !== undefined ? fmtTime(t1) : "the end"}` : from === to ? `p. ${from}` : `pp. ${from}–${to}`;
     const level: RoadmapCluster["level"] = i < Math.ceil(total / 3) ? "foundation" : i < Math.ceil((2 * total) / 3) ? "core" : "advanced";
     const firstDef = defs[0];
     return {
@@ -163,7 +172,7 @@ export function offlineRoadmap(doc: EngineDoc): Partial<Roadmap> {
       minutes,
       keyIdeas,
       approach: [
-        `Skim ${pageLabel}: read the headings and first lines to see the shape (2 min).`,
+        t0 !== undefined ? `Watch ${pageLabel} once without pausing, for the shape.` : `Skim ${pageLabel}: read the headings and first lines to see the shape (2 min).`,
         keyIdeas.length ? `Read closely, and stop at each of these to say it in your own words: ${keyIdeas.slice(0, 3).join(", ")}.` : "Read closely, one section at a time, and say each idea back in your own words.",
         defs.length ? `Turn the ${defs.length} definition${defs.length === 1 ? "" : "s"} here into flashcards.` : "Write the three most important points on one card.",
         "Close the material and answer the checkpoint from memory. Reread only what you missed.",

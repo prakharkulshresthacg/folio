@@ -1,12 +1,14 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowLeft, BookOpen, Check, ChevronDown, Eye, GraduationCap, Map as MapIcon, Play, RotateCw, Square, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
+import { YouTubeAdder } from "../components/YouTubeAdder";
 import { EngineTag, Note, Working, confirmAction, errorText, toast } from "../components/ui";
-import { db, fmtCatalog, type ClusterState, type Roadmap, type RoadmapCluster } from "../lib/db";
+import { db, fmtCatalog, type ClusterState, type DocRecord, type Roadmap, type RoadmapCluster } from "../lib/db";
 import { useDocs } from "../lib/hooks";
 import { addFile } from "../lib/ingest";
 import { Markdown } from "../lib/markdown";
 import { Tex } from "../lib/math";
+import { fmtTime } from "../lib/youtube";
 import { build, createRoadmap, fmtMinutes, markStaleRoadmaps, onRoadmapStatus, roadmapStatus, teach } from "../lib/roadmap";
 import { go, href, openDoc, useRoute } from "../lib/router";
 import { claudeOn, useSettings } from "../lib/settings";
@@ -119,6 +121,17 @@ function Hub({ preDoc }: { preDoc: string }) {
         </div>
         {upload && (upload.error ? <Note kind="error">{upload.error}</Note> : <Working label={`Reading ${upload.name}`} status={upload.total ? `${upload.done} of ${upload.total} pages` : undefined} />)}
 
+        <details className="rm-yt">
+          <summary className="caps">Or map a YouTube video</summary>
+          <YouTubeAdder
+            submitLabel="Map this video"
+            onAdded={async (docId) => {
+              const doc = await db.docs.get(docId);
+              await start({ docId, subject: doc?.title ?? "YouTube video" });
+            }}
+          />
+        </details>
+
         <div className="rm-or">
           <div className="stack tight">
             <span className="caps faint">Or map something in your library</span>
@@ -219,6 +232,7 @@ const LEVEL_LABEL: Record<RoadmapCluster["level"], string> = { foundation: "Foun
 
 function Plan({ id }: { id: string }) {
   const r = useLiveQuery(() => db.roadmaps.get(id).then((x) => x ?? null), [id]);
+  const video = useLiveQuery(async () => (r?.docId ? (await db.docs.get(r.docId))?.video : undefined), [r?.docId]);
   const status = useStatus(id);
   const [open, setOpen] = useState<number | null>(null);
 
@@ -357,6 +371,7 @@ function Plan({ id }: { id: string }) {
             <Cluster
               key={i}
               r={r}
+              video={video}
               c={c}
               i={i}
               state={r.progress[i] ?? "todo"}
@@ -385,6 +400,7 @@ function Plan({ id }: { id: string }) {
 
 function Cluster({
   r,
+  video,
   c,
   i,
   state,
@@ -394,6 +410,7 @@ function Cluster({
   setState,
 }: {
   r: Roadmap;
+  video?: DocRecord["video"];
   c: RoadmapCluster;
   i: number;
   state: ClusterState;
@@ -406,7 +423,14 @@ function Cluster({
   const [live, setLive] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const needs = c.dependsOn.filter((d) => r.progress[d] !== "done");
-  const pageLabel = c.pages ? (c.pages.from === c.pages.to ? `p. ${c.pages.from}` : `pp. ${c.pages.from}–${c.pages.to}`) : null;
+  const timed = video?.timed && c.pages ? video.starts : null;
+  const pageLabel = !c.pages
+    ? null
+    : timed
+      ? `${fmtTime(timed[c.pages.from - 1] ?? 0)}–${timed[c.pages.to] !== undefined ? fmtTime(timed[c.pages.to]) : "end"}`
+      : c.pages.from === c.pages.to
+        ? `p. ${c.pages.from}`
+        : `pp. ${c.pages.from}–${c.pages.to}`;
 
   const teachMe = async () => {
     if (state === "todo") setState("doing");
@@ -492,7 +516,7 @@ function Cluster({
               {r.docId && c.pages && (
                 <button className="btn" onClick={() => openDoc(r.docId!, "read", c.pages!.from)}>
                   <BookOpen aria-hidden="true" />
-                  Read {pageLabel}
+                  {timed ? "Watch" : "Read"} {pageLabel}
                 </button>
               )}
               {state === "todo" && (

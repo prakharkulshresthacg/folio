@@ -2,6 +2,7 @@ import { db, nextCatalog, uid, type DocRecord, type OutlineItem, type PageRecord
 import { extractPdf } from "./pdf";
 import { SAMPLE_PAGES, SAMPLE_TITLE } from "./sample";
 import { normalizeText, wordCount } from "./text";
+import { parseTranscript, videoPages } from "./youtube";
 
 export const MAX_PDF_BYTES = 200 * 1024 * 1024;
 
@@ -79,6 +80,32 @@ export async function addText(opts: { title: string; text: string; origin: DocRe
     status: "ready",
     sample: opts.sample,
     readPages: [],
+  };
+  return saveDoc(rec, pages);
+}
+
+/** A YouTube video with its transcript. Pages are stretches of the video. */
+export async function addVideo(opts: { youtubeId: string; title: string; author?: string; transcript: string; courseId?: string }): Promise<string> {
+  const { segments, timed } = parseTranscript(opts.transcript);
+  if (!segments.length) throw new Error("Paste the video's transcript first.");
+  const { pages, starts } = timed ? videoPages(segments) : { pages: paginate(segments[0].text), starts: [] as number[] };
+  const now = Date.now();
+  const rec: DocRecord = {
+    id: uid(),
+    catalog: await nextCatalog(),
+    title: opts.title.trim() || "YouTube video",
+    kind: "text",
+    origin: "youtube",
+    courseId: opts.courseId,
+    createdAt: now,
+    openedAt: now,
+    pageCount: pages.length,
+    lastPage: 1,
+    wordCount: pages.reduce((s, p) => s + wordCount(p.text), 0),
+    outline: timed ? [] : outlineFrom(pages),
+    status: "ready",
+    readPages: [],
+    video: { youtubeId: opts.youtubeId, starts: timed ? starts : [], author: opts.author, timed },
   };
   return saveDoc(rec, pages);
 }

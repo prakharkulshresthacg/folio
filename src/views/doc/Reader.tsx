@@ -5,6 +5,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { Working } from "../../components/ui";
 import { db, docPages, type DocRecord } from "../../lib/db";
 import { loadForView, renderPage } from "../../lib/pdf";
+import { embedUrl, fmtTime, seekPlayer } from "../../lib/youtube";
 
 export interface ReaderHandle {
   goPage: (n: number, smooth?: boolean) => void;
@@ -28,6 +29,10 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
   const [failed, setFailed] = useState("");
   const textPages = useLiveQuery(() => (doc.kind === "text" ? docPages(doc.id) : Promise.resolve([])), [doc.id, doc.kind, doc.pageCount]);
   const readSet = useRef(new Set(doc.readPages ?? []));
+  const frame = useRef<HTMLIFrameElement>(null);
+  const video = doc.video;
+  const timeOf = (n: number) => (video?.timed ? video.starts[n - 1] : undefined);
+  const [firstStart] = useState(() => timeOf(doc.lastPage || 1) ?? 0);
   const visibleSince = useRef(new Map<number, number>());
 
   const goPage = useCallback((n: number, smooth = true) => {
@@ -36,7 +41,10 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
       scroller.current.scrollTo({ top: el.offsetTop - 16, behavior: smooth ? "smooth" : "auto" });
       setCurrent(n);
     }
-  }, []);
+    // In a video, moving to a stretch of transcript also moves the video there.
+    const t = timeOf(n);
+    if (t !== undefined && smooth) seekPlayer(frame.current, t);
+  }, [video]);
   useImperativeHandle(ref, () => ({ goPage }), [goPage]);
 
   // Load the PDF for display.
@@ -163,7 +171,19 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
   const pageNums = useMemo(() => Array.from({ length: doc.pageCount }, (_, i) => i + 1), [doc.pageCount]);
 
   return (
-    <div className="reader">
+    <div className={`reader ${video ? "has-video" : ""}`}>
+      {video && (
+        <div className="video-frame">
+          <iframe
+            ref={frame}
+            src={embedUrl(video.youtubeId, firstStart)}
+            title={`${doc.title} (YouTube video)`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        </div>
+      )}
       <div className="reader-bar">
         <span className="mono">
           Page{" "}
@@ -208,7 +228,13 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
         ) : textPages ? (
           textPages.map((p) => (
             <article key={p.n} className="text-page" data-page={p.n} aria-label={`Page ${p.n}`}>
-              <span className="text-page-no mono faint">P. {p.n}</span>
+              {timeOf(p.n) !== undefined ? (
+                <button className="text-page-no mono video-time" onClick={() => seekPlayer(frame.current, timeOf(p.n)!)} aria-label={`Play from ${fmtTime(timeOf(p.n)!)}`}>
+                  ▶ {fmtTime(timeOf(p.n)!)}
+                </button>
+              ) : (
+                <span className="text-page-no mono faint">P. {p.n}</span>
+              )}
               {p.text.split(/\n{2,}/).map((para, i) =>
                 p.headings.includes(para.trim()) ? (
                   <h2 key={i} className="text-page-head">

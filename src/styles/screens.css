@@ -3178,3 +3178,76 @@ rect.heat-cell:hover {
     padding-left: 0;
   }
 }
+
+/* YouTube videos */
+.video-frame {
+  flex: none;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 46vh;
+  width: 100%;
+  background: #000;
+  border-bottom: 1px solid var(--rule);
+}
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.video-time {
+  padding: 3px 8px;
+  border: 1px solid var(--rule-2);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.video-time:hover {
+  border-color: var(--ink);
+}
+.yt-add {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.yt-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.yt-preview .video-frame {
+  border: 1px solid var(--rule);
+}
+.yt-howto {
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  background: var(--ground-raise);
+}
+.yt-howto summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.yt-howto ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.rm-yt {
+  padding: 12px 16px;
+  border: 1px solid var(--rule-2);
+}
+.rm-yt > summary {
+  cursor: pointer;
+}
+.rm-yt[open] > summary {
+  margin-bottom: 14px;
+}
+@media (max-width: 640px) {
+  .yt-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

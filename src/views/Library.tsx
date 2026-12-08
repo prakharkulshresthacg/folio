@@ -1,4 +1,5 @@
-import { FilePlus2, Mic, MicOff, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { FilePlus2, Mic, MicOff, Plus, Search, SquarePlay, Trash2, Upload, X } from "lucide-react";
+import { YouTubeAdder } from "../components/YouTubeAdder";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { StudyPrint } from "../components/StudyPrint";
 import { StateStrip, Working, confirmAction, errorText, toast } from "../components/ui";
@@ -11,7 +12,7 @@ import { go, href, openDoc, useRoute } from "../lib/router";
 import { canDictate, dictate, type Dictation } from "../lib/speech";
 import { fmtAgo, memoryCounts, pagePoints } from "../lib/stats";
 
-type AddTab = "upload" | "paste" | "record";
+type AddTab = "upload" | "paste" | "record" | "youtube";
 
 interface Job {
   id: string;
@@ -255,6 +256,10 @@ function AddPanel({ onClose }: { onClose: () => void }) {
             <Mic aria-hidden="true" />
             Record a lecture
           </button>
+          <button role="tab" aria-selected={tab === "youtube"} onClick={() => setTab("youtube")}>
+            <SquarePlay aria-hidden="true" />
+            YouTube video
+          </button>
         </div>
         <label className="cluster" style={{ gap: 10 }}>
           <span className="caps faint">Course</span>
@@ -271,6 +276,7 @@ function AddPanel({ onClose }: { onClose: () => void }) {
       {tab === "upload" && <Uploader courseId={courseId || undefined} />}
       {tab === "paste" && <Paster courseId={courseId || undefined} />}
       {tab === "record" && <Recorder courseId={courseId || undefined} />}
+      {tab === "youtube" && <YouTubeAdder courseId={courseId || undefined} onAdded={(id) => openDoc(id, "breakdown")} />}
     </section>
   );
 }
