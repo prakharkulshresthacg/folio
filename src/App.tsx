@@ -18,6 +18,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
+import { FxLayer, GameHud } from "./components/Game";
 import { Palette } from "./components/Palette";
 import { ConfirmHost, Toasts, Working } from "./components/ui";
 import { useCards, useNow } from "./lib/hooks";
@@ -183,6 +184,7 @@ export function App() {
             <kbd>Ctrl K</kbd>
           </button>
           <span className="spacer" />
+          <GameHud />
           {route.view !== "focus" && <TopTimer />}
           {route.view !== "library" && (
             <a className="btn primary small" href={href("library", "add")}>
@@ -200,6 +202,7 @@ export function App() {
 
       <Palette open={palette} onClose={() => setPalette(false)} />
       <Toasts />
+      <FxLayer />
       <ConfirmHost />
     </div>
   );

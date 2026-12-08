@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { award } from "../lib/game";
 import { ArrowLeft, Check, CircleCheck, CircleX, Eye, Lightbulb, Play, RotateCcw, RotateCw, Send, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CodeEditor } from "../components/CodeEditor";
@@ -291,6 +292,7 @@ function Bench({ lesson, index }: { lesson: CodeLesson; index: number }) {
         if (results.length) out({ kind: all ? "ok" : "info", text: all ? (results.length === 1 ? "Check passed." : `All ${results.length} checks passed.`) : `${results.filter((t) => t.passed).length} of ${results.length} checks passed.` });
         if (all) {
           const l = await db.lessons.get(lesson.id);
+          if (l && !l.work[ex.id]?.passed) award(15, "code");
           if (l) await db.lessons.update(lesson.id, { work: { ...l.work, [ex.id]: { ...l.work[ex.id], code, passed: true } } });
         }
       }

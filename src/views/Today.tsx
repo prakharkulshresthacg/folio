@@ -1,8 +1,9 @@
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, BookOpen, Dices, Play, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { StudyPrint, spokeText } from "../components/StudyPrint";
 import { Datum, StateStrip, Working } from "../components/ui";
 import { fmtCatalog } from "../lib/db";
+import { useGame } from "../lib/game";
 import { useAttempts, useCards, useDocs, useExams, useNow, useReviews } from "../lib/hooks";
 import { buildPlan, type PlanTask } from "../lib/planner";
 import { go, href, openDoc } from "../lib/router";
@@ -18,6 +19,7 @@ export default function Today() {
   const attempts = useAttempts();
   const settings = useSettings();
   const now = useNow();
+  const game = useGame();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [focusPt, setFocusPt] = useState<PagePoint | null>(null);
 
@@ -104,6 +106,36 @@ export default function Today() {
           </button>
           <span className="mono muted">{primary.sub}</span>
         </div>
+
+        <GoalLine todayXp={game.todayXp} goal={game.goal} streak={game.streak.days} today={game.streak.today} />
+
+        {(queue.length > 0 || current || tasks.length > 1) && (
+          <div className="quick-wins" role="group" aria-label="Small ways to start">
+            <span className="mono faint">
+              Too much? Start tiny:
+            </span>
+            {queue.length > 0 && (
+              <a className="quick-win" href={`${href("review", "all")}?limit=3`}>
+                <Zap aria-hidden="true" />
+                3 cards
+                <span className="mono">1 min</span>
+              </a>
+            )}
+            {current && current.pageCount > 0 && (
+              <button className="quick-win" onClick={() => openDoc(current.id, "read", firstUnread(current.readPages, current.pageCount))}>
+                <BookOpen aria-hidden="true" />
+                Read 1 page
+                <span className="mono">2 min</span>
+              </button>
+            )}
+            {tasks.length > 1 && (
+              <button className="quick-win" onClick={() => runTask(tasks[Math.floor(Math.random() * Math.min(tasks.length, 7))])}>
+                <Dices aria-hidden="true" />
+                Pick one for me
+              </button>
+            )}
+          </div>
+        )}
 
         <section aria-labelledby="list-head" className="stack tight">
           <h2 id="list-head" className="caps rule-head">
@@ -229,6 +261,42 @@ export default function Today() {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function firstUnread(read: number[] | undefined, pages: number): number {
+  const done = new Set(read ?? []);
+  for (let p = 1; p <= pages; p++) if (!done.has(p)) return p;
+  return 1;
+}
+
+/** Today's XP goal in five blocks, and what it means for the streak. */
+function GoalLine({ todayXp, goal, streak, today }: { todayXp: number; goal: number; streak: number; today: boolean }) {
+  const filled = Math.min(5, Math.floor((todayXp / Math.max(1, goal)) * 5));
+  const met = todayXp >= goal;
+  const left = goal - todayXp;
+  const text = met
+    ? streak > 1
+      ? `Goal met. ${streak}-day streak, safe until tomorrow.`
+      : "Goal met. Do it again tomorrow to start a streak."
+    : streak > 0 && !today
+      ? `${left} XP keeps your ${streak}-day streak alive. About ${Math.max(1, Math.ceil(left / 3))} cards.`
+      : `${left} XP to today's goal. About ${Math.max(1, Math.ceil(left / 3))} cards.`;
+  return (
+    <div className={`xp-goal ${met ? "met" : ""}`}>
+      <div className="between">
+        <span className="caps">Today’s goal</span>
+        <span className="mono">
+          {todayXp} / {goal} XP
+        </span>
+      </div>
+      <div className="goal-track" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, i) => (
+          <i key={i} className={i < filled ? "on" : ""} />
+        ))}
+      </div>
+      <span className="mono muted">{text}</span>
     </div>
   );
 }

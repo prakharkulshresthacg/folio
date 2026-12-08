@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { award } from "../../lib/game";
 import { Minus, Plus } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
@@ -116,13 +117,14 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
     root.querySelectorAll("[data-page]").forEach((el) => io.observe(el));
     const tick = window.setInterval(() => {
       const t = Date.now();
-      let changed = false;
+      let changed = 0;
       for (const [n, since] of visibleSince.current) {
         if (t - since >= READ_AFTER_MS && !readSet.current.has(n)) {
           readSet.current.add(n);
-          changed = true;
+          changed++;
         }
       }
+      if (changed) award(changed * 2, "read", undefined, { quiet: true });
       if (changed) db.docs.update(doc.id, { readPages: [...readSet.current].sort((a, b) => a - b) });
     }, 1000);
     return () => {

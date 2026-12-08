@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { award } from "../lib/game";
 import { ArrowLeft, BookOpen, Check, ChevronDown, Eye, GraduationCap, Map as MapIcon, Play, RotateCw, Square, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import { YouTubeAdder } from "../components/YouTubeAdder";
@@ -297,6 +298,7 @@ function Plan({ id }: { id: string }) {
     if (!cur) return;
     await db.roadmaps.update(id, { progress: { ...cur.progress, [i]: s } });
     if (s === "done") {
+      if (cur.progress[i] !== "done") award(15, "cluster");
       const after = cur.clusters.findIndex((_, k) => k > i && (cur.progress[k] ?? "todo") !== "done");
       setOpen(after >= 0 ? after : null);
       if (after >= 0) setTimeout(() => document.getElementById(`cl-${after}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);

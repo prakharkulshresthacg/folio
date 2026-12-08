@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Pause, Pencil, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, Pause, Pencil, Undo2, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StateStrip, Working, toast } from "../components/ui";
 import { coverage } from "../lib/text";
@@ -10,6 +10,7 @@ import { useSettings } from "../lib/settings";
 import { Rating, State, buildQueue, formatInterval, previewIntervals, review, type Grade } from "../lib/srs";
 import { fmtDuration, memoryCounts, newIntroducedToday, pct, startOfDay } from "../lib/stats";
 import { Tex } from "../lib/math";
+import { award, cardXp, rankOf, revoke, sfx, stamp, useGame } from "../lib/game";
 
 const GRADES: { g: Grade; label: string; key: string; cls: string }[] = [
   { g: Rating.Again as Grade, label: "Again", key: "1", cls: "again" },
@@ -26,7 +27,12 @@ interface UndoEntry {
   reviewId: string;
   queue: string[];
   stats: Stats;
+  combo: number;
+  marks: Mark[];
+  xp: number;
 }
+
+type Mark = "ok" | "miss";
 
 interface Stats {
   done: number;
@@ -41,6 +47,8 @@ export default function Review() {
   const route = useRoute();
   const docId = route.parts[0] && route.parts[0] !== "all" ? route.parts[0] : undefined;
   const ahead = route.query.get("ahead") === "1";
+  const limit = Number(route.query.get("limit")) || 0;
+  const game = useGame();
   const settings = useSettings();
   const docs = useDocs() ?? [];
   const docById = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs]);
@@ -59,6 +67,15 @@ export default function Review() {
   const shownAt = useRef(Date.now());
   const sessionStart = useRef(Date.now());
   const busy = useRef(false);
+  const [combo, setCombo] = useState(0);
+  const [best, setBest] = useState(0);
+  const [comboFx, setComboFx] = useState<{ k: number; kind: "bump" | "broke" | "" }>({ k: 0, kind: "" });
+  const [marks, setMarks] = useState<Mark[]>([]);
+  const [xp, setXp] = useState(0);
+  const total = useRef(0);
+  const xpRef = useRef(0);
+  xpRef.current = xp;
+  const [nonce, setNonce] = useState(0);
 
   // Build the queue once per visit, from a snapshot, so grading does not reshuffle it.
   useEffect(() => {
@@ -74,10 +91,16 @@ export default function Review() {
       } else {
         q = buildQueue(cards, newIntroducedToday(today, now), settings.newPerDay, now);
       }
+      if (limit > 0) q = q.slice(0, limit);
       if (!alive) return;
       undo.current = [];
       sessionStart.current = Date.now();
       setStats({ done: 0, again: 0, ms: 0, shaky: [] });
+      setCombo(0);
+      setBest(0);
+      setMarks([]);
+      setXp(0);
+      total.current = q.length;
       setQueue(q.map((c) => c.id));
       if (q.length) {
         shownAt.current = Date.now();
@@ -92,7 +115,7 @@ export default function Review() {
     };
     // Settings changes mid-session should not rebuild the queue.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docId, ahead]);
+  }, [docId, ahead, limit, nonce]);
 
   const currentId = queue[0];
   const card = currentId ? byId.get(currentId) : undefined;
@@ -105,7 +128,12 @@ export default function Review() {
   }, [phase.kind, currentId, byId, live.length]);
 
   useEffect(() => {
-    if (phase.kind === "run" && queue.length === 0) setPhase({ kind: "done" });
+    if (phase.kind === "run" && queue.length === 0) {
+      setPhase({ kind: "done" });
+      if (stats.done >= 5) stamp("session", `+${xp} XP`, `${stats.done} cards${best >= 3 ? ` · best combo ×${best}` : ""}`);
+    }
+    // Fires once, when the queue empties.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase.kind, queue.length]);
 
   const intervals = useMemo(() => (card ? previewIntervals(card, Date.now(), settings.retention) : null), [card, settings.retention]);
@@ -120,7 +148,7 @@ export default function Review() {
       const ms = Math.min(now - shownAt.current, 5 * 60_000);
       const next = review(card, g, now, settings.retention);
       const rid = uid();
-      undo.current.push({ before: card, reviewId: rid, queue, stats });
+      undo.current.push({ before: card, reviewId: rid, queue, stats, combo, marks, xp });
       if (undo.current.length > 20) undo.current.shift();
       await db.transaction("rw", db.cards, db.reviews, async () => {
         await db.cards.update(card.id, next);
@@ -136,12 +164,23 @@ export default function Review() {
         ms: s.ms + ms,
         shaky: g === Rating.Again && !s.shaky.includes(card.id) ? [...s.shaky, card.id] : s.shaky,
       }));
+      // Reward: Good and Easy build the combo, Again breaks it.
+      const kept = g >= (Rating.Good as Grade);
+      const nextCombo = kept ? combo + 1 : g === (Rating.Again as Grade) ? 0 : combo;
+      const gained = cardXp(g as 1 | 2 | 3 | 4, nextCombo);
+      setCombo(nextCombo);
+      setBest((b) => Math.max(b, nextCombo));
+      setComboFx((f) => ({ k: f.k + 1, kind: kept ? "bump" : g === (Rating.Again as Grade) && combo >= 3 ? "broke" : "" }));
+      setMarks((m) => [...m, g === (Rating.Again as Grade) ? "miss" : "ok"]);
+      setXp((x) => x + gained);
+      if (g === (Rating.Again as Grade)) sfx.miss();
+      award(gained, "card", document.querySelector(`.grade.${GRADES.find((x) => x.g === g)?.cls}`), { combo: nextCombo, quiet: g === (Rating.Again as Grade) });
       setRevealed(false);
       setTyped("");
       shownAt.current = Date.now();
       busy.current = false;
     },
-    [card, queue, stats, settings.retention],
+    [card, queue, stats, settings.retention, combo, marks, xp],
   );
 
   const undoLast = useCallback(async () => {
@@ -153,6 +192,10 @@ export default function Review() {
     });
     setQueue(u.queue);
     setStats(u.stats);
+    setCombo(u.combo);
+    setMarks(u.marks);
+    revoke(xpRef.current - u.xp);
+    setXp(u.xp);
     setRevealed(true);
     setPhase({ kind: "run" });
     shownAt.current = Date.now();
@@ -259,6 +302,16 @@ export default function Review() {
             <p className="muted">{stats.done ? "Session complete. Those cards are scheduled for the day you are about to forget them." : "Nothing left in this session."}</p>
           </div>
           {stats.done > 0 && (
+            <div className="xp-tally">
+              <span className="display">+{xp} XP</span>
+              {best >= 3 && <span className="mono">Best combo ×{best}</span>}
+              <span className="mono">
+                LV {game.level} {rankOf(game.level)} · {game.span - game.into} XP to LV {game.level + 1}
+              </span>
+              <span className="mono">{game.todayXp >= game.goal ? "Today's goal met" : `${game.goal - game.todayXp} XP to today's goal`}</span>
+            </div>
+          )}
+          {stats.done > 0 && (
             <dl className="readout">
               <div>
                 <dt className="caps">Time</dt>
@@ -296,7 +349,18 @@ export default function Review() {
             </section>
           )}
           <div className="cluster">
-            <a className="btn primary" href={href("today")}>
+            <button
+              className="btn primary"
+              onClick={() => {
+                const h = `${href("review", docId ?? "all")}?limit=5`;
+                if (location.hash === h) setNonce((n) => n + 1);
+                else location.hash = h;
+              }}
+            >
+              <Zap aria-hidden="true" />
+              5 more cards
+            </button>
+            <a className="btn" href={href("today")}>
               Back to Today
             </a>
             {undo.current.length > 0 && (
@@ -319,16 +383,28 @@ export default function Review() {
   return (
     <div className="review-shell">
       <ReviewHead title={title}>
-        <span className="mono faint" aria-live="polite">
-          {stats.done} done · {remaining.length} left
+        <span className="cluster" style={{ gap: 12 }}>
+          <span
+            key={comboFx.k}
+            className={`combo mono ${combo >= 8 ? "fire" : combo >= 3 ? "hot" : combo > 0 ? "on" : ""} ${comboFx.kind}`}
+            aria-label={`Combo ${combo}`}
+            title="Answer Good or Easy in a row to build a combo. Every 3 adds bonus XP."
+          >
+            <Zap aria-hidden="true" width={14} height={14} />
+            <b>×{combo}</b>
+          </span>
+          <span className="mono faint" aria-live="polite">
+            {stats.done} done · {remaining.length} left · +{xp} XP
+          </span>
         </span>
       </ReviewHead>
+      <SessionTrack marks={marks} left={remaining.length} total={total.current} />
       <StateStrip counts={memoryCounts(remaining)} legend={false} compact />
 
       {editing ? (
         <EditCard card={card} onDone={() => setEditing(false)} />
       ) : (
-        <article className={`flash ${revealed ? "open" : ""}`} aria-label="Flashcard">
+        <article key={`${card.id}-${stats.done}`} className={`flash enter ${revealed ? "open" : ""}`} aria-label="Flashcard">
           <header className="flash-meta">
             <span className="cat">{fmtCardNum(doc?.catalog, card.num)}</span>
             {doc && <span className="faint flash-doc">{doc.title}</span>}
@@ -411,6 +487,19 @@ export default function Review() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** One block per card in the session: white remembered, red forgotten, yellow now. */
+function SessionTrack({ marks, left, total }: { marks: Mark[]; left: number; total: number }) {
+  const n = Math.max(total, marks.length + left);
+  if (n > 80 || n < 2) return null;
+  return (
+    <div className="session-track" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} className={i < marks.length ? (marks[i] === "miss" ? "miss" : "done") : i === marks.length ? "now" : ""} />
+      ))}
     </div>
   );
 }

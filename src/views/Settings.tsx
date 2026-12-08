@@ -1,4 +1,5 @@
 import { Download, Eye, EyeOff, KeyRound, RotateCcw, Trash2, Upload } from "lucide-react";
+import { refreshGame } from "../lib/game";
 import { useEffect, useRef, useState } from "react";
 import { Note, confirmAction, download, errorText, toast } from "../components/ui";
 import { exportBackup, importBackup, wipeEverything } from "../lib/db";
@@ -176,6 +177,10 @@ export default function Settings() {
           </div>
         </div>
         <Num label="New cards per day" note="Cards seen for the first time each day. Every new card adds about ten reviews over the next month." value={s.newPerDay} min={0} max={500} onChange={(v) => setSettings({ newPerDay: v })} />
+        <Num label="Daily XP goal" unit="XP" note="XP that keeps your streak alive. 30 XP is about ten flashcards. Keep it small enough to hit on a bad day." value={s.dailyXpGoal} min={5} max={1000} onChange={(v) => {
+          setSettings({ dailyXpGoal: v });
+          refreshGame();
+        }} />
         <Num label="Daily goal" unit="min" note="Shown on Today, Focus and Progress, and used to flag heavy days in the Planner." value={s.dailyGoalMinutes} min={5} max={600} onChange={(v) => setSettings({ dailyGoalMinutes: v })} />
         <Num label="Focus block" unit="min" note="Length of one Focus timer block." value={s.focusMinutes} min={1} max={180} onChange={(v) => setSettings({ focusMinutes: v })} />
         <Num label="Short break" unit="min" note="Length of the break after each block." value={s.breakMinutes} min={1} max={60} onChange={(v) => setSettings({ breakMinutes: v })} />
@@ -200,6 +205,16 @@ export default function Settings() {
               White sleeve
             </button>
           </div>
+        </div>
+        <div className="set-row">
+          <div className="set-label">
+            <span className="set-name">Sound effects</span>
+            <span className="muted small">Short clicks for XP and combos, a chord for goals and level-ups. Also toggled with the speaker in the top bar.</span>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={s.sound} onChange={(e) => setSettings({ sound: e.target.checked })} />
+            Play sounds
+          </label>
         </div>
         <div className="set-row">
           <div className="set-label">

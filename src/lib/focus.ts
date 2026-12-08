@@ -1,3 +1,4 @@
+import { award } from "./game";
 import { useSyncExternalStore } from "react";
 import { db, uid } from "./db";
 import { getSettings } from "./settings";
@@ -153,6 +154,7 @@ async function finish(natural: boolean) {
         docId: state.docId || undefined,
       });
     }
+    if (natural && minutes >= 1) award(Math.max(5, minutes), "focus");
     const rounds = state.rounds + (natural ? 1 : 0);
     const long = natural && rounds > 0 && rounds % Math.max(1, s.longBreakEvery) === 0;
     const breakMin = long ? s.longBreakMinutes : s.breakMinutes;

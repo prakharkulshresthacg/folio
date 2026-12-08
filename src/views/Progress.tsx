@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { dayKey, rankOf, useGame, xpForLevel } from "../lib/game";
 import { StateStrip } from "../components/ui";
 import { fmtCatalog } from "../lib/db";
 import { useAttempts, useCards, useDocs, useNow, useReviews, useSessions } from "../lib/hooks";
 import { href, openDoc } from "../lib/router";
 import { useSettings } from "../lib/settings";
 import { dueForecast } from "../lib/srs";
-import { DAY, dailyCounts, fmtDate, fmtDuration, meanRecall, memoryCounts, minutesOn, pct, retentionRate, reviewedToday, startOfDay, streak } from "../lib/stats";
+import { DAY, dailyCounts, fmtDate, fmtDuration, meanRecall, memoryCounts, minutesOn, pct, retentionRate, reviewedToday, startOfDay } from "../lib/stats";
 
 const WEEKS = 26;
 
@@ -23,7 +24,6 @@ export default function Progress() {
   const live = cards.filter((c) => !c.suspended).length;
   const minutesToday = minutesOn(today, reviews, sessions);
   const retention = retentionRate(reviews, now);
-  const run = streak(reviews, sessions, now);
   const recent = attempts.filter((a) => a.at >= now - 30 * DAY && a.mode !== "match");
   const quizAvg = recent.length ? recent.reduce((s, a) => s + a.score / Math.max(1, a.total), 0) / recent.length : null;
 
@@ -34,14 +34,18 @@ export default function Progress() {
     [reviews, sessions, today],
   );
 
+  const game = useGame();
+
   return (
     <div className="stack loose progress">
       <header className="view-head">
         <h1 className="title">Progress</h1>
       </header>
 
+      <LevelPanel />
+
       <dl className="tiles">
-        <Tile label="Streak" value={`${run}`} unit={run === 1 ? "day" : "days"} sub={run ? "Keep it alive today" : "Study today to start one"} />
+        <Tile label="Streak" value={`${game.streak.days}`} unit={game.streak.days === 1 ? "day" : "days"} sub={game.streak.today ? "Safe for today" : game.streak.days ? `${game.goal - game.todayXp} XP keeps it alive` : `Earn ${game.goal} XP today to start one`} />
         <Tile label="Today" value={fmtDuration(minutesToday)} sub={`Goal ${fmtDuration(settings.dailyGoalMinutes)}`} meter={minutesToday / Math.max(1, settings.dailyGoalMinutes)} />
         <Tile label="Reviewed today" value={`${reviewedToday(reviews, now)}`} unit="cards" sub={`${forecast[0]} still due`} />
         <Tile label="Retention, 30 days" value={retention === null ? "–" : pct(retention)} sub={retention === null ? "Needs a few more reviews" : `Target ${pct(settings.retention)}`} />
@@ -340,5 +344,51 @@ function Bars({ values, goal, unit, empty }: { values: BarDatum[]; goal?: number
         {tip !== null ? values[tip].tip : `Hover or tab to a bar for its value`}
       </p>
     </div>
+  );
+}
+
+/** Level, rank, XP to the next level, and the last 14 days of XP. */
+function LevelPanel() {
+  const g = useGame();
+  const max = Math.max(g.goal, ...g.recent);
+  const now = Date.now();
+  return (
+    <section className="stack" aria-labelledby="lv-h">
+      <div className="level-panel">
+        <span className="lv-num display" aria-hidden="true">
+          {String(g.level).padStart(2, "0")}
+        </span>
+        <div className="stack tight">
+          <h2 id="lv-h" className="title">
+            Level {g.level} · {rankOf(g.level)}
+          </h2>
+          <div className="lv-bar" aria-hidden="true">
+            <i style={{ width: `${Math.round((g.into / Math.max(1, g.span)) * 100)}%` }} />
+          </div>
+          <span className="mono muted">
+            {g.total} XP in all · {g.span - g.into} XP to level {g.level + 1} (at {xpForLevel(g.level + 1)})
+          </span>
+        </div>
+      </div>
+      <div className="stack tight">
+        <h3 className="caps rule-head">
+          XP, last 14 days
+          <span className="aside mono">yellow = goal met{g.streak.restUsed ? " · a rest day was forgiven" : ""}</span>
+        </h3>
+        <div className="xp-days" role="img" aria-label={`XP per day for the last 14 days: ${g.recent.join(", ")}. Goal ${g.goal}.`}>
+          {g.recent.map((x, i) => (
+            <i
+              key={i}
+              className={`${x >= g.goal ? "met" : ""} ${i === 13 ? "today" : ""}`}
+              style={{ height: `${Math.max(3, (x / max) * 100)}%` }}
+              title={`${dayKey(now - (13 - i) * 86_400_000)}: ${x} XP`}
+            />
+          ))}
+        </div>
+        <p className="muted small measure">
+          Every review, quiz answer, focus block, read page, solved exercise and finished cluster earns XP. Meet the {g.goal} XP goal to keep your streak. One missed day a week is forgiven.
+        </p>
+      </div>
+    </section>
   );
 }

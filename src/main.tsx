@@ -7,6 +7,7 @@ import "./styles/layout.css";
 import "./styles/views.css";
 import "./styles/screens.css";
 import "./styles/pdf.css";
+import "./styles/game.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

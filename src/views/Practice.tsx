@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { award } from "../lib/game";
 import { ArrowLeft, ArrowRight, Check, Clock, Layers, Play, RotateCcw, Shuffle, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EngineTag, Note, Working, confirmAction, errorText, toast } from "../components/ui";
@@ -495,6 +496,7 @@ function Session({ quiz, questions, exam, minutes, onRetry }: { quiz: QuizSet; q
       const ms = Date.now() - started.current;
       await db.attempts.add({ id: uid(), quizId: quiz.id, docId: quiz.docId, mode: exam ? "exam" : "quiz", at: Date.now(), ms, score, total: questions.length, details });
       await db.sessions.add({ id: uid(), kind: "quiz", start: started.current, end: Date.now(), minutes: Math.round(ms / 60_000), docId: quiz.docId });
+      award(5 + details.filter((d) => d.correct).length * 5, "quiz");
     },
     [questions, quiz.id, quiz.docId, exam],
   );

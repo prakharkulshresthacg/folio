@@ -1,0 +1,472 @@
+/* Reward loop: top-bar meter, floating XP, stamps, combo meter, quick wins.
+   Same catalogue world: square blocks, 1px rules, code colours beside labels. */
+
+/* ---------- Top-bar meter ---------- */
+.hud {
+  display: inline-flex;
+  align-items: stretch;
+  height: 32px;
+  border: 1px solid var(--rule-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hud > a,
+.hud > button {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+.hud > * + * {
+  border-left: 1px solid var(--rule);
+}
+.hud > a:hover {
+  background: var(--ground-hover);
+  color: var(--ink);
+}
+.hud svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.75;
+}
+.hud-streak.warm svg {
+  color: var(--ink-3);
+}
+.hud-streak.lit {
+  color: var(--ink);
+}
+.hud-streak.lit svg {
+  color: var(--code-orange);
+  fill: var(--code-orange);
+  fill-opacity: 0.35;
+}
+.hud-blocks {
+  display: inline-flex;
+  gap: 2px;
+}
+.hud-blocks i {
+  width: 7px;
+  height: 12px;
+  border: 1px solid var(--rule-2);
+  transition: background var(--t-mid) var(--ease-out), border-color var(--t-mid) var(--ease-out);
+}
+.hud-blocks i.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.hud-goal.met .hud-blocks i {
+  background: var(--code-yellow);
+  border-color: var(--code-yellow);
+}
+.hud-goal.met {
+  color: var(--ink);
+}
+.hud-level .caps {
+  font-size: 0.66rem;
+  color: var(--ink-3);
+}
+.hud-level .mono {
+  color: var(--ink);
+}
+.hud-bar {
+  position: relative;
+  width: 44px;
+  height: 4px;
+  background: var(--rule);
+}
+.hud-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--code-red);
+  transition: width 600ms var(--ease-out);
+}
+.hud .hud-sound {
+  width: 32px;
+  height: auto;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--rule);
+}
+
+@media (max-width: 1100px) {
+  .hud-bar,
+  .hud-goal .mono {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .hud-level,
+  .hud .hud-sound {
+    display: none;
+  }
+}
+
+/* ---------- Floating XP ---------- */
+.fx-floats {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+.fx-float {
+  position: absolute;
+  translate: -50% -100%;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--ink);
+  padding: 2px 6px;
+  white-space: nowrap;
+  animation: fx-rise 1s var(--ease-out) forwards;
+}
+.fx-float.hot {
+  color: #121211;
+  background: var(--code-yellow);
+  border-color: var(--code-yellow);
+}
+.fx-float.fire {
+  color: #fff;
+  background: var(--code-red);
+  border-color: var(--code-red);
+  font-size: 1rem;
+}
+@keyframes fx-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.06);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46px) scale(1);
+  }
+}
+
+/* ---------- Stamp ---------- */
+.fx-stamp-host {
+  position: fixed;
+  top: calc(var(--top-h) + 20px);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  z-index: 70;
+}
+.fx-stamp {
+  --c: var(--code-yellow);
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px auto;
+  grid-template-rows: auto auto;
+  column-gap: 18px;
+  row-gap: 6px;
+  align-items: center;
+  padding: 18px 26px 18px 0;
+  background: var(--ground-raise);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow);
+  min-width: min(380px, 100%);
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: fx-stamp-in 520ms var(--ease-out) both;
+}
+.fx-stamp.level {
+  --c: var(--code-red);
+}
+.fx-stamp.streak {
+  --c: var(--code-orange);
+}
+.fx-stamp.session {
+  --c: var(--code-blue);
+}
+.fx-stamp-block {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  min-height: 100%;
+  align-self: stretch;
+  background: var(--c);
+  animation: fx-block 700ms var(--ease-out) both;
+}
+.fx-stamp-big,
+.fx-stamp-line {
+  grid-column: 2;
+}
+.fx-stamp-big {
+  white-space: nowrap;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+.fx-stamp-line {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+@keyframes fx-stamp-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+    clip-path: inset(0 100% 0 0);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.98);
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    transform: scale(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes fx-block {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- Combo meter (Review) ---------- */
+.combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  transition: background var(--t-mid) var(--ease-out), color var(--t-mid) var(--ease-out), border-color var(--t-mid) var(--ease-out);
+}
+.combo b {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.combo.on {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.combo.hot {
+  color: #121211;
+  background: var(--code-yellow);
+  border-color: var(--code-yellow);
+}
+.combo.fire {
+  color: #fff;
+  background: var(--code-red);
+  border-color: var(--code-red);
+}
+.combo.bump {
+  animation: combo-bump 260ms var(--ease-out);
+}
+@keyframes combo-bump {
+  0% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.combo.broke {
+  animation: combo-shake 280ms ease-out;
+}
+@keyframes combo-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* Session track: one block per card, fills as you go. */
+.session-track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.session-track i {
+  flex: 1;
+  background: var(--rule);
+  transition: background var(--t-mid) var(--ease-out);
+}
+.session-track i.done {
+  background: var(--ink);
+}
+.session-track i.miss {
+  background: var(--code-red);
+}
+.session-track i.now {
+  background: var(--code-yellow);
+}
+
+/* A new card slides up into place. */
+.flash.enter {
+  animation: card-in 260ms var(--ease-out);
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Done screen XP tally */
+.xp-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 22px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.xp-tally .display {
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: var(--ink);
+}
+.xp-tally .mono {
+  color: var(--ink-2);
+}
+
+/* ---------- Today: quick win + goal line ---------- */
+.quick-wins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick-wins > .mono {
+  flex-basis: 100%;
+}
+.quick-win {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-2);
+  color: var(--ink);
+  font-size: 0.9rem;
+  transition: border-color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+}
+.quick-win:hover {
+  border-color: var(--ink);
+  background: var(--ground-hover);
+}
+.quick-win svg {
+  width: 16px;
+  height: 16px;
+  color: var(--code-yellow);
+}
+.quick-win .mono {
+  font-size: 0.74rem;
+  color: var(--ink-3);
+}
+.xp-goal {
+  display: grid;
+  gap: 8px;
+}
+.xp-goal .goal-track {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  height: 10px;
+}
+.xp-goal .goal-track i {
+  border: 1px solid var(--rule-2);
+  transition: background 400ms var(--ease-out), border-color 400ms var(--ease-out);
+}
+.xp-goal .goal-track i.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.xp-goal.met .goal-track i {
+  background: var(--code-yellow);
+  border-color: var(--code-yellow);
+}
+
+/* ---------- Progress: level card ---------- */
+.level-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 28px;
+  align-items: end;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.level-panel .lv-num {
+  font-size: clamp(4rem, 10vw, 6rem);
+  line-height: 0.85;
+}
+.level-panel .lv-bar {
+  position: relative;
+  height: 8px;
+  background: var(--rule);
+}
+.level-panel .lv-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--code-red);
+}
+.xp-days {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 3px;
+  align-items: end;
+  height: 64px;
+}
+.xp-days i {
+  display: block;
+  min-height: 2px;
+  background: var(--rule-2);
+}
+.xp-days i.met {
+  background: var(--code-yellow);
+}
+.xp-days i.today {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------- Reduced motion: keep the feedback, drop the movement ---------- */
+[data-motion="reduce"] .fx-float,
+[data-motion="reduce"] .fx-stamp,
+[data-motion="reduce"] .fx-stamp-block,
+[data-motion="reduce"] .combo,
+[data-motion="reduce"] .flash.enter {
+  animation: fx-fade 200ms linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-float,
+  .fx-stamp,
+  .fx-stamp-block,
+  .combo,
+  .flash.enter {
+    animation: fx-fade 200ms linear both !important;
+  }
+}
+@keyframes fx-fade {
+  from {
+    opacity: 0;
+  }
+}

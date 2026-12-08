@@ -38,6 +38,10 @@ export interface Settings {
   voice: string;
   speechRate: number;
   reduceMotion: boolean;
+  /** Short synthesized sounds for XP, combos and level-ups. */
+  sound: boolean;
+  /** XP that counts a day toward the streak. */
+  dailyXpGoal: number;
 }
 
 const DEFAULTS: Settings = {
@@ -58,6 +62,8 @@ const DEFAULTS: Settings = {
   voice: "",
   speechRate: 1,
   reduceMotion: false,
+  sound: true,
+  dailyXpGoal: 30,
 };
 
 const KEY = "folio.settings.v1";
