@@ -78,6 +78,140 @@
   stroke-width: 1;
 }
 
+/* ---------- Full print: draw-in, sweep, focus, zoom ---------- */
+/* Draw-ins run once at 1x, where the view box is 0 0 400 400. */
+.print-full .grid,
+.print-full .spoke,
+.print-full .read-tick {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+}
+.print-full .grid {
+  opacity: 0;
+  transform: scale(0.9) rotate(-24deg);
+}
+.print-full.drawn .grid {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 1100ms var(--ease-out);
+}
+.print-full .spoke,
+.print-full .read-tick {
+  transform: scale(0);
+}
+.print-full.drawn .spoke,
+.print-full.drawn .read-tick {
+  transform: none;
+  transition: transform 900ms var(--ease-out) var(--d, 0ms);
+}
+.print .read-tick {
+  stroke: var(--plot);
+  stroke-width: 2;
+  opacity: 0.85;
+  vector-effect: non-scaling-stroke;
+}
+.print-full .sweep {
+  pointer-events: none;
+  opacity: 0;
+}
+.print-full.drawn .sweep {
+  opacity: 1;
+  transition: opacity 1s 1s;
+}
+.print .sweep path {
+  fill: var(--plot);
+}
+.print .sweep-edge {
+  stroke: var(--plot);
+  stroke-width: 1;
+  opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+.print .focus-wedge {
+  fill: var(--plot);
+  opacity: 0.08;
+}
+.print .focus-tip {
+  fill: var(--code-red);
+}
+.print .rim-label {
+  fill: var(--ink-2);
+  stroke: var(--ground);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  font-family: var(--font-mono);
+  pointer-events: none;
+}
+.print .rim-label.on {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.print-full.zoomed {
+  cursor: grab;
+}
+.print-full.zoomed:active {
+  cursor: grabbing;
+}
+[data-motion="reduce"] .print-full .sweep,
+[data-motion="reduce"] .print-full .grid,
+[data-motion="reduce"] .print-full .spoke,
+[data-motion="reduce"] .print-full .read-tick {
+  animation: none;
+  transition: none;
+  transform: none;
+  opacity: 1;
+}
+[data-motion="reduce"] .print-full .sweep {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .print-full .sweep {
+    display: none;
+  }
+  .print-full .grid,
+  .print-full .spoke,
+  .print-full .read-tick {
+    transition: none !important;
+    transform: none;
+    opacity: 1;
+  }
+}
+.print-zoom {
+  position: relative;
+  min-width: 0;
+}
+.print-zoom .print {
+  display: block;
+  overflow: hidden;
+}
+.print-tools {
+  display: flex;
+  width: max-content;
+  margin: 10px auto 0;
+  align-items: center;
+  border: 1px solid var(--rule);
+  background: var(--ground);
+}
+.print-tools .icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 0;
+}
+.print-tools .icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.print-tools .icon-btn:disabled {
+  opacity: 0.35;
+}
+.print-z {
+  min-width: 42px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
 /* ------------------------------------------------------------------ */
 /* Today                                                               */
 /* ------------------------------------------------------------------ */
