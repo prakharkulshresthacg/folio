@@ -71,7 +71,7 @@ export function toAIError(err: unknown): AIError {
 
 let cached: { key: string; client: Anthropic } | null = null;
 
-function client(key = getSettings().apiKey.trim()): Anthropic {
+export function client(key = getSettings().apiKey.trim()): Anthropic {
   if (!cached || cached.key !== key) {
     cached = { key, client: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 2 }) };
   }
@@ -87,7 +87,7 @@ const SYSTEM =
   "Write every piece of mathematics, however short (a variable with a subscript, a derivative, a formula), in LaTeX between $...$ for inline and $$...$$ for display. This applies inside every JSON string field too: key points, definitions, card fronts and backs, quiz prompts, options and explanations. Never write bare LaTeX such as x^{y-1} or unicode maths such as x² outside dollar signs. " +
   "Page numbers always refer to the page labels given with the material.";
 
-function requestBase(maxTokens: number, effort: Depth, model: ModelId = getSettings().model) {
+export function requestBase(maxTokens: number, effort: Depth, model: ModelId = getSettings().model) {
   const base = {
     model,
     max_tokens: maxTokens,

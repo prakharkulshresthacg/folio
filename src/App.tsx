@@ -1,5 +1,6 @@
 import { fmtClock, leftMs, pause, start, useFocus } from "./lib/focus";
 import {
+  BotMessageSquare,
   CalendarRange,
   CodeXml,
   Gauge,
@@ -33,6 +34,7 @@ const DocView = lazy(() => import("./views/DocView"));
 const Review = lazy(() => import("./views/Review"));
 const Practice = lazy(() => import("./views/Practice"));
 const Ask = lazy(() => import("./views/Ask"));
+const Buddy = lazy(() => import("./views/Buddy"));
 const Planner = lazy(() => import("./views/Planner"));
 const Focus = lazy(() => import("./views/Focus"));
 const Languages = lazy(() => import("./views/Languages"));
@@ -48,6 +50,7 @@ const VIEWS: Record<View, ComponentType> = {
   review: Review,
   practice: Practice,
   ask: Ask,
+  buddy: Buddy,
   planner: Planner,
   focus: Focus,
   language: Languages,
@@ -64,6 +67,7 @@ const NAV: { view: View; label: string; icon: ComponentType<{ "aria-hidden"?: bo
   { view: "review", label: "Review", icon: Layers },
   { view: "practice", label: "Practice", icon: Trophy },
   { view: "ask", label: "Ask", icon: MessageSquareText },
+  { view: "buddy", label: "Buddy", icon: BotMessageSquare },
   { view: "planner", label: "Planner", icon: CalendarRange },
   { view: "language", label: "Languages", icon: LanguagesIcon },
   { view: "code", label: "Code", icon: CodeXml },
@@ -121,6 +125,7 @@ export function App() {
       review: "Review",
       practice: "Practice",
       ask: "Ask",
+      buddy: "Study buddy",
       planner: "Planner",
       focus: "Focus",
       language: "Languages",

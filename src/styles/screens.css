@@ -3700,3 +3700,108 @@ rect.heat-cell:hover {
 .code-repo[open] summary {
   margin-bottom: 12px;
 }
+
+/* ---------- Study buddy ---------- */
+.buddy-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 72ch;
+  padding: 8px 12px;
+  border-left: 2px solid var(--rule-2);
+  background: var(--ground-raise);
+  font-size: 0.88rem;
+}
+.buddy-tool svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.buddy-tool.done {
+  border-left-color: var(--code-green);
+}
+.buddy-tool.error {
+  border-left-color: var(--code-red);
+}
+.buddy-tool-act {
+  margin-left: auto;
+}
+.buddy-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.buddy-status svg {
+  width: 14px;
+  height: 14px;
+}
+.spin {
+  animation: buddy-spin 900ms linear infinite;
+}
+@keyframes buddy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+.buddy-quiz {
+  display: grid;
+  gap: 12px;
+  max-width: 72ch;
+  padding: 16px 18px;
+  border: 1px solid var(--rule-2);
+  border-left: 3px solid var(--code-blue);
+}
+.buddy-quiz.right {
+  border-left-color: var(--code-green);
+}
+.buddy-quiz.wrong {
+  border-left-color: var(--code-red);
+}
+.buddy-options {
+  display: grid;
+  gap: 6px;
+}
+.buddy-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule-2);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.buddy-option:hover:not(:disabled) {
+  background: var(--ground-hover);
+  border-color: var(--ink);
+}
+.buddy-option:disabled {
+  cursor: default;
+}
+.buddy-option svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.buddy-option.answer {
+  border-color: var(--code-green);
+}
+.buddy-option.chosen:not(.answer) {
+  border-color: var(--code-red);
+}
+.buddy-option p {
+  margin: 0;
+}
+.buddy-explain {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}

@@ -7,6 +7,7 @@ export type View =
   | "review"
   | "practice"
   | "ask"
+  | "buddy"
   | "planner"
   | "focus"
   | "language"
@@ -22,7 +23,7 @@ export interface Route {
   query: URLSearchParams;
 }
 
-const VIEWS: View[] = ["today", "library", "doc", "review", "practice", "ask", "planner", "focus", "language", "code", "roadmap", "progress", "settings"];
+const VIEWS: View[] = ["today", "library", "doc", "review", "practice", "ask", "buddy", "planner", "focus", "language", "code", "roadmap", "progress", "settings"];
 
 function parse(hash: string): Route {
   const raw = hash.replace(/^#\/?/, "");
