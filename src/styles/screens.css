@@ -2864,6 +2864,10 @@ rect.heat-cell:hover {
   flex: 1 1 360px;
   min-width: 0;
 }
+/* Subjects can be file paths or repo names with no spaces: let them wrap. */
+.rm-head .title {
+  overflow-wrap: anywhere;
+}
 .rm-readout {
   display: flex;
   gap: 0;
@@ -2873,6 +2877,7 @@ rect.heat-cell:hover {
 .rm-readout > div {
   display: grid;
   gap: 4px;
+  align-content: start;
   padding: 10px 16px;
   border-right: 1px solid var(--rule-2);
   min-width: 92px;
@@ -2887,7 +2892,7 @@ rect.heat-cell:hover {
 }
 .rm-readout .rm-big {
   font-size: 2rem;
-  line-height: 1;
+  line-height: 1.1;
   font-weight: 600;
 }
 .rm-intro {

@@ -46,7 +46,7 @@ export function RepoAdder({ courseId, submitLabel = "Add", onAdded }: { courseId
       setSource({ kind: "github", info });
       setFiles(info.files);
       setSkipped(info.skipped);
-      setTitle(info.spec.path ? `${info.spec.repo}/${info.spec.path}` : info.spec.repo);
+      setTitle(info.spec.path ? `${info.spec.path.split("/").pop()} — ${info.spec.repo}` : info.spec.repo);
     } catch (e) {
       setErr(errorText(e));
     } finally {
