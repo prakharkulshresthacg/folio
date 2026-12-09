@@ -121,7 +121,7 @@ export default function DocView() {
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             />
             <span className="mono faint">
-              {doc.kind === "pdf" ? "PDF" : doc.origin === "recording" ? "Recording" : doc.origin === "photo" ? "Photo notes" : doc.origin === "youtube" ? "YouTube video" : doc.origin === "repo" ? "Code repository" : "Text"} · {doc.pageCount} page{doc.pageCount === 1 ? "" : "s"} · {doc.wordCount.toLocaleString()} words
+              {doc.kind === "pdf" ? "PDF" : doc.origin === "recording" ? "Recording" : doc.origin === "photo" ? "Photo notes" : doc.origin === "youtube" ? "YouTube video" : doc.origin === "repo" ? "Code repository" : doc.origin === "focus" ? "Focus file" : "Text"} · {doc.pageCount} page{doc.pageCount === 1 ? "" : "s"} · {doc.wordCount.toLocaleString()} words
               {doc.sample ? " · Sample written for Folio" : ""}
             </span>
           </div>
