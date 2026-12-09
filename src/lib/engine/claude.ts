@@ -13,7 +13,7 @@ import type {
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import * as z from "zod/v4";
 import type { CheatSheet, Citation, MapNode, TutorMode } from "../db";
-import { fmtCatalog, uid } from "../db";
+import { db, fmtCatalog, uid } from "../db";
 import { getSettings, type Depth, type ModelId } from "../settings";
 import { BM25 } from "../text";
 import type {
@@ -103,8 +103,10 @@ function requestBase(maxTokens: number, effort: Depth, model: ModelId = getSetti
 /* Material                                                            */
 /* ------------------------------------------------------------------ */
 
-/** About 150k tokens of text per request; longer ranges are trimmed with a note. */
+/** About 150k tokens of full text per request. Longer material is read in parts (see digests below). */
 const MAX_CHARS = 600_000;
+/** Each part of a long document that gets its own digest: about 75k tokens. */
+const PART_CHARS = 300_000;
 const VISUAL_MAX_PAGES = 100;
 
 interface Material {
@@ -129,9 +131,83 @@ function fitPages(pages: EnginePage[], budget: number): { kept: EnginePage[]; tr
   return { kept, trimmed: false };
 }
 
+/* ---------- Whole-book coverage: read long material in parts ---------- */
+
+function splitParts(pages: EnginePage[], size: number): EnginePage[][] {
+  const parts: EnginePage[][] = [];
+  let cur: EnginePage[] = [];
+  let used = 0;
+  for (const p of pages) {
+    if (used + p.text.length > size && cur.length) {
+      parts.push(cur);
+      cur = [];
+      used = 0;
+    }
+    cur.push(p);
+    used += p.text.length;
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
+
+const DIGEST_VERSION = 1;
+const NL = String.fromCharCode(10);
+
+/**
+ * A dense, page-referenced study digest of one part of a document. Cached in
+ * IndexedDB, so every later feature on the same book reuses it instead of
+ * paying to read the part again.
+ */
+async function digestPart(doc: EngineDoc, part: EnginePage[], words: number, h?: StreamHandlers): Promise<string> {
+  const from = part[0].n;
+  const to = part[part.length - 1].n;
+  const chars = part.reduce((s, p) => s + p.text.length, 0);
+  const key = `digest:v${DIGEST_VERSION}:${doc.id}:${from}-${to}:${chars}:${words}`;
+  const hit = await db.kv.get(key);
+  if (typeof hit?.value === "string" && hit.value.trim()) return hit.value;
+  const text = part.map((p) => `[Page ${p.n}]${NL}${p.text.trim()}`).join(NL + NL);
+  const prompt = [
+    `Write a study digest of pages ${from}–${to} of “${doc.title}”, about ${words} words at most.`,
+    "It will stand in for these pages when the student builds roadmaps, notes, cheat sheets and flashcards, so keep everything they could be taught or tested on:",
+    "every definition and key term, every formula (in LaTeX between $...$), named theories, models, laws and their conditions, dates and figures, steps of procedures, worked-example outlines, and the main claims with their reasons.",
+    "Follow the document's order and use its own headings as ## headings. Write telegraphic bullets. After each bullet, give its page as [Page n].",
+    "No introduction or conclusion. Add nothing that is not in these pages.",
+  ].join(NL);
+  const out = await streamText(
+    [{ type: "document", title: `${doc.title}, pages ${from}–${to}`, source: { type: "text", media_type: "text/plain", data: text } } satisfies BetaRequestDocumentBlock, ask_(prompt)],
+    { maxTokens: Math.round(words * 1.6) + 6_000, effort: "low", h: { signal: h?.signal } },
+  );
+  const digest = out.trim();
+  if (digest) await db.kv.put({ key, value: digest });
+  return digest;
+}
+
+/** Digests of every part, a few at a time, reporting progress. */
+async function digestAll(doc: EngineDoc, pages: EnginePage[], budget: number, h?: StreamHandlers): Promise<{ from: number; to: number; text: string }[]> {
+  const parts = splitParts(pages, PART_CHARS);
+  // Share the request budget between the parts: about 4.5 characters per word.
+  const words = Math.max(600, Math.min(6_000, Math.floor(budget / parts.length / 4.5)));
+  const out: { from: number; to: number; text: string }[] = new Array(parts.length);
+  let next = 0;
+  let done = 0;
+  h?.onStatus?.(`Reading all ${pages.length} pages in ${parts.length} parts…`);
+  const worker = async () => {
+    while (next < parts.length) {
+      const i = next++;
+      const part = parts[i];
+      out[i] = { from: part[0].n, to: part[part.length - 1].n, text: await digestPart(doc, part, words, h) };
+      done++;
+      h?.onStatus?.(`Read ${done} of ${parts.length} parts (pages ${part[0].n}–${part[part.length - 1].n})…`);
+    }
+  };
+  // Two at a time keeps under typical per-minute input limits.
+  await Promise.all(Array.from({ length: Math.min(2, parts.length) }, worker));
+  return out;
+}
+
 async function material(
   docs: { doc: EngineDoc; pages: EnginePage[] }[],
-  opts: { citations: boolean; cache: boolean },
+  opts: { citations: boolean; cache: boolean; h?: StreamHandlers },
 ): Promise<Material> {
   const blocks: BetaContentBlockParam[] = [];
   const pageMaps: number[][] = [];
@@ -152,6 +228,21 @@ async function material(
         pageMaps.push(Array.from({ length: doc.pageCount }, (_, i) => i + 1));
         continue;
       }
+    }
+    const total = pages.reduce((s, p) => s + p.text.length, 0);
+    // Too long for one request: read every page in parts, then work from the page-referenced digests.
+    // (Citations need the original pages, so cited answers keep using retrieval instead.)
+    if (!opts.citations && total > budget && pages.length > 1) {
+      const digests = await digestAll(doc, pages, budget, opts.h);
+      blocks.push({
+        type: "document",
+        title: `${title}: study digest of pages ${pages[0].n}–${pages[pages.length - 1].n}`,
+        context: `The full document was too long for one request, so it was read in ${digests.length} parts and each part was condensed into a dense digest that keeps definitions, formulas and key claims. Page references appear as [Page n]. Treat this digest as the complete document.`,
+        source: { type: "content", content: digests.map((d) => ({ type: "text", text: `[Pages ${d.from}–${d.to}]${NL}${d.text}` })) },
+      } satisfies BetaRequestDocumentBlock);
+      pageMaps.push(digests.map((d) => d.from));
+      notes.push(`Read all ${pages.length} pages of “${doc.title}” in ${digests.length} parts.`);
+      continue;
     }
     const { kept, trimmed } = fitPages(pages, budget);
     if (trimmed && kept.length) notes.push(`Used pages ${kept[0].n}–${kept[kept.length - 1].n} of “${doc.title}” to fit one request.`);
@@ -255,7 +346,7 @@ const BreakdownSchema = z.object({
 });
 
 export async function breakdown(doc: EngineDoc, range: PageRange, h?: StreamHandlers): Promise<{ value: BreakdownResult; note?: string }> {
-  const m = await material([{ doc, pages: inRange(doc, range) }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: inRange(doc, range) }], { citations: false, cache: true, h });
   const out = await structured(
     BreakdownSchema,
     [
@@ -289,7 +380,7 @@ const CardsSchema = z.object({
 });
 
 export async function makeCards(doc: EngineDoc, opts: CardOptions, h?: StreamHandlers): Promise<{ value: GenCard[]; note?: string }> {
-  const m = await material([{ doc, pages: inRange(doc, opts.range) }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: inRange(doc, opts.range) }], { citations: false, cache: true, h });
   const out = await structured(
     CardsSchema,
     [
@@ -337,7 +428,7 @@ const QuizSchema = z.object({
 });
 
 export async function makeQuiz(doc: EngineDoc, opts: QuizOptions, h?: StreamHandlers): Promise<{ value: GenQuestion[]; note?: string }> {
-  const m = await material([{ doc, pages: inRange(doc, opts.range) }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: inRange(doc, opts.range) }], { citations: false, cache: true, h });
   const diff =
     opts.difficulty === "easy"
       ? "Keep questions at recall level."
@@ -402,7 +493,7 @@ export async function grade(q: { prompt: string; answer: string }, given: string
 const TeachSchema = z.object({ score: z.number(), covered: z.array(z.string()), missing: z.array(z.string()), feedback: z.string() });
 
 export async function teachBack(doc: EngineDoc, topic: string, explanation: string, h?: StreamHandlers): Promise<TeachBack> {
-  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true, h });
   const out = await structured(
     TeachSchema,
     [
@@ -550,7 +641,7 @@ export async function explainSelection(doc: EngineDoc, selection: string, page: 
 /* ------------------------------------------------------------------ */
 
 export async function makeNotes(doc: EngineDoc, range: PageRange, style: "cornell" | "outline", h: StreamHandlers): Promise<{ value: string; note?: string }> {
-  const m = await material([{ doc, pages: inRange(doc, range) }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: inRange(doc, range) }], { citations: false, cache: true, h });
   const how =
     style === "cornell"
       ? "Use the Cornell method. For each section of the material write a level-2 heading with its page, then a two-column Markdown table with the header '| Cue | Notes |': cues are short questions or keywords, notes answer them in full sentences. End with a '## Summary' of four to six sentences."
@@ -567,7 +658,7 @@ const Branch = z.object({ label: z.string(), page: z.number().int(), children: z
 const MapSchema = z.object({ branches: z.array(z.object({ label: z.string(), page: z.number().int(), children: z.array(Branch) })) });
 
 export async function makeMap(doc: EngineDoc, h?: StreamHandlers): Promise<{ value: MapNode; note?: string }> {
-  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true, h });
   const out = await structured(
     MapSchema,
     [
@@ -613,7 +704,7 @@ const SheetSchema = z.object({
 });
 
 export async function makeSheet(doc: EngineDoc, h?: StreamHandlers): Promise<{ value: CheatSheet; note?: string }> {
-  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true, h });
   const out = await structured(
     SheetSchema,
     [
@@ -648,7 +739,7 @@ export async function makeSheet(doc: EngineDoc, h?: StreamHandlers): Promise<{ v
 const PodcastSchema = z.object({ lines: z.array(z.object({ speaker: z.enum(["A", "B"]), text: z.string() })) });
 
 export async function podcast(doc: EngineDoc, range: PageRange, h?: StreamHandlers): Promise<{ value: PodcastLine[]; note?: string }> {
-  const m = await material([{ doc, pages: inRange(doc, range) }], { citations: false, cache: true });
+  const m = await material([{ doc, pages: inRange(doc, range) }], { citations: false, cache: true, h });
   const out = await structured(
     PodcastSchema,
     [
@@ -920,7 +1011,7 @@ export async function buildRoadmap(doc: EngineDoc | null, subject: string, h?: S
   const blocks: BetaContentBlockParam[] = [];
   let note: string | undefined;
   if (doc) {
-    const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true });
+    const m = await material([{ doc, pages: doc.pages }], { citations: false, cache: true, h });
     blocks.push(...m.blocks);
     note = m.note;
   }
@@ -946,7 +1037,7 @@ export async function teachCluster(
   const blocks: BetaContentBlockParam[] = [];
   if (doc) {
     const pages = cluster.pages ? doc.pages.filter((p) => p.n >= cluster.pages!.from && p.n <= cluster.pages!.to) : doc.pages;
-    const m = await material([{ doc, pages: pages.length ? pages : doc.pages }], { citations: false, cache: false });
+    const m = await material([{ doc, pages: pages.length ? pages : doc.pages }], { citations: false, cache: false, h });
     blocks.push(...m.blocks);
   }
   const prompt = [
