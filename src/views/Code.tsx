@@ -3,8 +3,10 @@ import { award } from "../lib/game";
 import { ArrowLeft, Check, CircleCheck, CircleX, Eye, Lightbulb, Play, RotateCcw, RotateCw, Send, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CodeEditor } from "../components/CodeEditor";
+import { RepoAdder } from "../components/RepoAdder";
 import { Note, Working, confirmAction, toast } from "../components/ui";
 import { CODE_LEVELS, createLesson, ensureSampleLessons, lessonStatus, markStaleLessons, onLessonStatus, writeLesson } from "../lib/code/lessons";
+import { TRACKS } from "../lib/code/tracks";
 import { CODE_LANGS, RUNS_LOCALLY, codeLang, hasRepl, replCode, runCode, stopCode, type Line, type TestResult } from "../lib/code/run";
 import { db, fmtCatalog, type CodeChatTurn, type CodeExercise, type CodeLesson } from "../lib/db";
 import * as claude from "../lib/engine/claude";
@@ -39,7 +41,7 @@ function Hub() {
   const docs = (useDocs() ?? []).filter((d) => d.status === "ready");
   const saved = useMemo(() => {
     try {
-      return JSON.parse(localStorage.getItem(PREFS) ?? "{}") as { lang?: string; level?: string };
+      return JSON.parse(localStorage.getItem(PREFS) ?? "{}") as { lang?: string; level?: string; track?: string };
     } catch {
       return {};
     }
@@ -50,11 +52,22 @@ function Hub() {
   const [material, setMaterial] = useState("");
   const [docId, setDocId] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => localStorage.setItem(PREFS, JSON.stringify({ lang, level })), [lang, level]);
+  const [track, setTrack] = useState(saved.track ?? "");
+  const [repoOpen, setRepoOpen] = useState(false);
+  useEffect(() => localStorage.setItem(PREFS, JSON.stringify({ lang, level, track })), [lang, level, track]);
   const L = codeLang(lang);
+  const custom = !CODE_LANGS.some((l) => l.id === lang);
+  const T = TRACKS.find((t) => t.id === track);
+  const pickTrack = (id: string) => {
+    if (id === track) return setTrack("");
+    setTrack(id);
+    const t = TRACKS.find((x) => x.id === id);
+    if (t) setLang(t.lang);
+  };
 
   const make = async () => {
     if (!topic.trim()) return toast("Name a topic first, e.g. “linked lists” or “async/await”.");
+    if (!lang.trim()) return toast("Name the language first.");
     setBusy(true);
     try {
       const id = await createLesson({ lang, level, topic: topic.trim(), material, docId: docId || undefined });
@@ -71,7 +84,7 @@ function Hub() {
       <header className="view-head">
         <div className="stack tight">
           <h1 className="title">Code</h1>
-          <p className="muted measure">Pick a topic in any language and add your own notes if you like. Folio writes the theory and four exercises, then gives you an editor and a terminal beside them.</p>
+          <p className="muted measure">Learn anything you can code: AI, databases, algorithms, security, any language. Pick a track or type your own topic. Folio writes the theory and four exercises, then gives you an editor and a terminal beside them.</p>
         </div>
       </header>
 
@@ -80,15 +93,27 @@ function Hub() {
           New lesson
         </h2>
         <div className="code-form">
+          <div className="field code-wide">
+            <span className="caps faint">Track (optional)</span>
+            <div className="code-tracks" role="group" aria-label="Track">
+              {TRACKS.map((t) => (
+                <button key={t.id} className="code-track" aria-pressed={track === t.id} onClick={() => pickTrack(t.id)}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="field">
             <span className="caps faint">Language</span>
-            <select className="select" value={lang} onChange={(e) => setLang(e.target.value)}>
+            <select className="select" value={custom ? "__other" : lang} onChange={(e) => setLang(e.target.value === "__other" ? "" : e.target.value)}>
               {CODE_LANGS.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
                 </option>
               ))}
+              <option value="__other">Another language…</option>
             </select>
+            {custom && <input className="input" value={lang} onChange={(e) => setLang(e.target.value)} placeholder="e.g. Zig, COBOL, Prolog, Verilog" aria-label="Language name" autoFocus />}
           </label>
           <div className="field">
             <span className="caps faint">Level</span>
@@ -107,8 +132,17 @@ function Hub() {
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && on && make()}
-              placeholder="e.g. recursion, closures, pointers, JOINs, ownership and borrowing, generics"
+              placeholder="e.g. recursion, neural networks, JOINs, hashing passwords, ownership and borrowing"
             />
+            {T && (
+              <span className="code-starters">
+                {T.topics.map((x) => (
+                  <button key={x} type="button" className="code-starter" aria-pressed={topic === x} onClick={() => setTopic(x)}>
+                    {x}
+                  </button>
+                ))}
+              </span>
+            )}
           </label>
           <label className="field code-wide">
             <span className="caps faint">Your material (optional)</span>
@@ -127,6 +161,19 @@ function Hub() {
               </select>
             </label>
           )}
+          <details className="field code-wide code-repo" open={repoOpen} onToggle={(e) => setRepoOpen((e.target as HTMLDetailsElement).open)}>
+            <summary className="caps faint">Or learn from a GitHub repo</summary>
+            <RepoAdder
+              submitLabel="Use"
+              onAdded={async (id) => {
+                const d = await db.docs.get(id);
+                setDocId(id);
+                if (!topic.trim() && d) setTopic(`how ${d.title} works`);
+                setRepoOpen(false);
+                toast(`Added “${d?.title ?? "the repo"}” to your library. The lesson will follow its code.`);
+              }}
+            />
+          </details>
         </div>
         <p className="faint small">{RUNS_LOCALLY[L.check]}</p>
         {!on && (

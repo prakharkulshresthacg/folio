@@ -3656,3 +3656,47 @@ rect.heat-cell:hover {
   tab-size: 2;
   white-space: pre;
 }
+
+/* ---------- Code: tracks, starter topics, repo ---------- */
+.code-tracks,
+.code-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.code-track,
+.code-starter {
+  min-height: 34px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--rule-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.code-track:hover,
+.code-starter:hover {
+  background: var(--ground-hover);
+}
+.code-track[aria-pressed="true"],
+.code-starter[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+.code-starters {
+  margin-top: 4px;
+}
+.code-starter {
+  min-height: 30px;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.code-repo summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.code-repo[open] summary {
+  margin-bottom: 12px;
+}

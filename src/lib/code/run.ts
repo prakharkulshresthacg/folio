@@ -61,6 +61,16 @@ export const CODE_LANGS: CodeLang[] = [
   { id: "ruby", name: "Ruby", check: "ai", mode: "plain" },
   { id: "bash", name: "Bash", check: "ai", mode: "plain" },
   { id: "r", name: "R", check: "ai", mode: "plain" },
+  { id: "dart", name: "Dart", check: "ai", mode: "java" },
+  { id: "scala", name: "Scala", check: "ai", mode: "java" },
+  { id: "julia", name: "Julia", check: "ai", mode: "plain" },
+  { id: "matlab", name: "MATLAB / Octave", check: "ai", mode: "plain" },
+  { id: "haskell", name: "Haskell", check: "ai", mode: "plain" },
+  { id: "elixir", name: "Elixir", check: "ai", mode: "plain" },
+  { id: "lua", name: "Lua", check: "ai", mode: "plain" },
+  { id: "solidity", name: "Solidity", check: "ai", mode: "javascript" },
+  { id: "html", name: "HTML & CSS", check: "ai", mode: "plain" },
+  { id: "asm", name: "Assembly (x86-64)", check: "ai", mode: "plain" },
 ];
 export const codeLang = (id: string): CodeLang => CODE_LANGS.find((l) => l.id === id) ?? { id, name: id, check: "ai", mode: "plain" };
 
