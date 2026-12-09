@@ -237,7 +237,17 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
               ) : (
                 <span className="text-page-no mono faint">P. {p.n}</span>
               )}
-              {p.text.split(/\n{2,}/).map((para, i) =>
+              {doc.origin === "repo" && p.n > 1 ? (
+                <>
+                  <h2 className="text-page-head mono code-file-head">{p.headings[0]}</h2>
+                  <pre className="code-page">{p.text.slice(p.text.indexOf("\n\n") + 2)}</pre>
+                </>
+              ) : p.text.split(/\n{2,}/).map((para, i) =>
+                doc.origin === "repo" && i === 3 ? (
+                  <pre key={i} className="code-page">
+                    {para}
+                  </pre>
+                ) :
                 p.headings.includes(para.trim()) ? (
                   <h2 key={i} className="text-page-head">
                     {para}

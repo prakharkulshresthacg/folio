@@ -2,6 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { award } from "../lib/game";
 import { ArrowLeft, BookOpen, Check, ChevronDown, Eye, GraduationCap, Map as MapIcon, Play, RotateCw, Square, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
+import { RepoAdder } from "../components/RepoAdder";
 import { YouTubeAdder } from "../components/YouTubeAdder";
 import { EngineTag, Note, Working, confirmAction, errorText, toast } from "../components/ui";
 import { db, fmtCatalog, type ClusterState, type DocRecord, type Roadmap, type RoadmapCluster } from "../lib/db";
@@ -129,6 +130,17 @@ function Hub({ preDoc }: { preDoc: string }) {
             onAdded={async (docId) => {
               const doc = await db.docs.get(docId);
               await start({ docId, subject: doc?.title ?? "YouTube video" });
+            }}
+          />
+        </details>
+
+        <details className="rm-yt">
+          <summary className="caps">Or map a code repository</summary>
+          <RepoAdder
+            submitLabel="Map"
+            onAdded={async (docId) => {
+              const doc = await db.docs.get(docId);
+              await start({ docId, subject: doc?.title ?? "Code repository" });
             }}
           />
         </details>

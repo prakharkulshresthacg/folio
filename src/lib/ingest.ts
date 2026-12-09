@@ -1,4 +1,5 @@
 import { db, nextCatalog, uid, type DocRecord, type OutlineItem, type PageRecord } from "./db";
+import { repoPages } from "./github";
 import { extractPdf } from "./pdf";
 import { SAMPLE_PAGES, SAMPLE_TITLE } from "./sample";
 import { normalizeText, wordCount } from "./text";
@@ -107,6 +108,31 @@ export async function addPhotoNotes(opts: { title: string; pages: string[]; cour
     outline: outlineFrom(pages),
     status: "ready",
     readPages: [],
+  };
+  return saveDoc(rec, pages);
+}
+
+/** A code repository: an overview page, then one page per file. */
+export async function addRepo(opts: { title: string; source: string; description: string; files: { path: string; text: string }[]; courseId?: string }): Promise<string> {
+  if (!opts.files.length) throw new Error("None of the chosen files had readable text.");
+  const pages = repoPages(opts.title, opts.description, opts.files);
+  const now = Date.now();
+  const rec: DocRecord = {
+    id: uid(),
+    catalog: await nextCatalog(),
+    title: opts.title.trim() || "Repository",
+    kind: "text",
+    origin: "repo",
+    courseId: opts.courseId,
+    createdAt: now,
+    openedAt: now,
+    pageCount: pages.length,
+    lastPage: 1,
+    wordCount: pages.reduce((s, p) => s + wordCount(p.text), 0),
+    outline: pages.map((p, i) => ({ title: p.headings[0], page: i + 1, level: 1 })),
+    status: "ready",
+    readPages: [],
+    repo: { source: opts.source, files: opts.files.length },
   };
   return saveDoc(rec, pages);
 }

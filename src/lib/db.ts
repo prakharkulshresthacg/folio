@@ -32,7 +32,9 @@ export interface DocRecord {
   title: string;
   kind: "pdf" | "text";
   /** Where text documents came from. */
-  origin?: "paste" | "file" | "recording" | "sample" | "youtube" | "photo";
+  origin?: "paste" | "file" | "recording" | "sample" | "youtube" | "photo" | "repo";
+  /** A code repository: where it came from (owner/repo@ref or a folder name) and how many files. */
+  repo?: { source: string; files: number };
   /** A YouTube video: its id and the start time (seconds) of each transcript page. */
   video?: { youtubeId: string; starts: number[]; author?: string; timed: boolean };
   courseId?: string;

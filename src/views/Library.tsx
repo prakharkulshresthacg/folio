@@ -1,5 +1,6 @@
-import { Camera, FilePlus2, Mic, MicOff, Plus, Search, SquarePlay, Trash2, Upload, X } from "lucide-react";
+import { Camera, FilePlus2, GitBranch, Mic, MicOff, Plus, Search, SquarePlay, Trash2, Upload, X } from "lucide-react";
 import { PhotoNotes } from "../components/PhotoNotes";
+import { RepoAdder } from "../components/RepoAdder";
 import { YouTubeAdder } from "../components/YouTubeAdder";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { StudyPrint } from "../components/StudyPrint";
@@ -13,7 +14,7 @@ import { go, href, openDoc, useRoute } from "../lib/router";
 import { canDictate, dictate, type Dictation } from "../lib/speech";
 import { fmtAgo, memoryCounts, pagePoints } from "../lib/stats";
 
-type AddTab = "upload" | "paste" | "photo" | "record" | "youtube";
+type AddTab = "upload" | "paste" | "photo" | "record" | "youtube" | "repo";
 
 interface Job {
   id: string;
@@ -265,6 +266,10 @@ function AddPanel({ onClose }: { onClose: () => void }) {
             <SquarePlay aria-hidden="true" />
             YouTube video
           </button>
+          <button role="tab" aria-selected={tab === "repo"} onClick={() => setTab("repo")}>
+            <GitBranch aria-hidden="true" />
+            Code repo
+          </button>
         </div>
         <label className="cluster" style={{ gap: 10 }}>
           <span className="caps faint">Course</span>
@@ -283,6 +288,7 @@ function AddPanel({ onClose }: { onClose: () => void }) {
       {tab === "photo" && <PhotoNotes courseId={courseId || undefined} onAdded={(id) => openDoc(id, "breakdown")} />}
       {tab === "record" && <Recorder courseId={courseId || undefined} />}
       {tab === "youtube" && <YouTubeAdder courseId={courseId || undefined} onAdded={(id) => openDoc(id, "breakdown")} />}
+      {tab === "repo" && <RepoAdder courseId={courseId || undefined} onAdded={(id) => openDoc(id, "breakdown")} />}
     </section>
   );
 }
