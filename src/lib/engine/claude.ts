@@ -1007,7 +1007,18 @@ const ROADMAP_FIELDS = [
   "  - dependsOn: 0-based indices of earlier clusters this one needs.",
 ];
 
-export async function buildRoadmap(doc: EngineDoc | null, subject: string, h?: StreamHandlers): Promise<{ value: RoadmapOut; note?: string }> {
+/** The student's instructions, fenced so they shape the plan without overriding the format. */
+const studentBrief = (instructions?: string) =>
+  instructions?.trim()
+    ? [
+        "The student gave these instructions for how to shape it. Follow them (level, goal, deadline, depth, what to focus on or skip, style) as long as the output still matches the fields below:",
+        "<student_instructions>",
+        instructions.trim().slice(0, 4000),
+        "</student_instructions>",
+      ].join(NL)
+    : "";
+
+export async function buildRoadmap(doc: EngineDoc | null, subject: string, instructions?: string, h?: StreamHandlers): Promise<{ value: RoadmapOut; note?: string }> {
   const blocks: BetaContentBlockParam[] = [];
   let note: string | undefined;
   if (doc) {
@@ -1019,9 +1030,12 @@ export async function buildRoadmap(doc: EngineDoc | null, subject: string, h?: S
     doc
       ? `Build a study roadmap for this document${subject.trim() ? ` (the student's focus: ${subject.trim()})` : ""}. Cover all of it; page numbers refer to the [Page n] labels.`
       : `Build a study roadmap for learning: ${subject.trim()}. Plan it as a well-structured course a university student could follow on their own.`,
+    studentBrief(instructions),
     PEDAGOGY,
     ...ROADMAP_FIELDS,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   const value = await structured(RoadmapSchema, [...blocks, ask_(prompt)], { maxTokens: 16_000, effort: "medium", h });
   return { value, note };
 }
@@ -1033,6 +1047,7 @@ export async function teachCluster(
   cluster: { title: string; summary: string; keyIdeas: string[]; pages?: { from: number; to: number } },
   outline: string[],
   h: StreamHandlers,
+  instructions?: string,
 ): Promise<string> {
   const blocks: BetaContentBlockParam[] = [];
   if (doc) {
@@ -1044,6 +1059,7 @@ export async function teachCluster(
     `Teach me the cluster "${cluster.title}" of ${subject}.`,
     `What it covers: ${cluster.summary} Key ideas: ${cluster.keyIdeas.join("; ")}.`,
     `Where it sits in the roadmap: ${outline.map((t, i) => `${i + 1}. ${t}`).join(" · ")}`,
+    studentBrief(instructions),
     doc ? "Teach from the material provided, citing pages as (p. n). Add general knowledge only where the material is thin, and say so." : "",
     "Format, in Markdown:",
     "1. One line: what you'll be able to do after this cluster.",

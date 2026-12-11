@@ -34,6 +34,15 @@ const useStatus = (id: string) => useSyncExternalStore(onRoadmapStatus, () => ro
 /* Hub                                                                 */
 /* ------------------------------------------------------------------ */
 
+const BRIEF_CHIPS = [
+  "I'm a complete beginner.",
+  "My exam is in 2 weeks.",
+  "Exam-focused: what gets tested most.",
+  "Keep it short: 4 to 6 clusters.",
+  "Go deep: proofs and edge cases.",
+  "Lots of practice problems.",
+];
+
 function Hub({ preDoc }: { preDoc: string }) {
   const settings = useSettings();
   const on = claudeOn(settings);
@@ -41,6 +50,7 @@ function Hub({ preDoc }: { preDoc: string }) {
   const maps = useLiveQuery(() => db.roadmaps.orderBy("createdAt").reverse().toArray(), []) ?? [];
   const [docId, setDocId] = useState(preDoc);
   const [subject, setSubject] = useState("");
+  const [brief, setBrief] = useState("");
   const [over, setOver] = useState(false);
   const [upload, setUpload] = useState<{ name: string; done: number; total: number; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +61,7 @@ function Hub({ preDoc }: { preDoc: string }) {
   const start = async (opts: { docId?: string; subject: string }) => {
     setBusy(true);
     try {
-      const id = await createRoadmap(opts);
+      const id = await createRoadmap({ ...opts, instructions: brief });
       go("roadmap", id);
     } catch (e) {
       toast(errorText(e), { kind: "error" });
@@ -92,6 +102,36 @@ function Hub({ preDoc }: { preDoc: string }) {
       </header>
 
       <section className="rm-new" aria-label="New roadmap">
+        <div className="rm-brief">
+          <label className="caps faint" htmlFor="rm-brief">
+            Instructions for the roadmap <span className="aside">· optional</span>
+          </label>
+          <textarea
+            id="rm-brief"
+            className="textarea"
+            rows={3}
+            value={brief}
+            onChange={(e) => setBrief(e.target.value)}
+            maxLength={4000}
+            placeholder="Tell the AI what kind of roadmap to make. e.g. I'm a beginner, my exam is in 2 weeks, focus on chapters 3–5 and skip the history, keep each cluster under 30 minutes."
+          />
+          <div className="rm-brief-chips" aria-label="Add a common instruction">
+            {BRIEF_CHIPS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="chip-btn"
+                onClick={() => setBrief((b) => (b.trim() ? `${b.trim().replace(/[.]?$/, ".")} ${c}` : c))}
+              >
+                + {c}
+              </button>
+            ))}
+          </div>
+          <span className="faint small">
+            {on ? "Used for any file, video, repo, library document or subject you map below, and for the lessons it teaches." : "Instructions need Claude: add your API key in Settings. Offline maps follow the file's own structure."}
+          </span>
+        </div>
+
         <div
           className={`drop ${over ? "over" : ""}`}
           onDragOver={(e) => {
@@ -350,6 +390,12 @@ function Plan({ id }: { id: string }) {
         </dl>
       </header>
       {r.note && <Note>{r.note}</Note>}
+      {r.instructions && (
+        <details className="rm-brief-used">
+          <summary className="caps faint">Your instructions</summary>
+          <p className="small">{r.instructions}</p>
+        </details>
+      )}
 
       <div className="rm-intro">
         <section className="stack tight" aria-labelledby="rm-ov">

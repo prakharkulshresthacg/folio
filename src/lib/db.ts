@@ -390,6 +390,8 @@ export interface Roadmap {
   id: string;
   docId?: string;
   subject: string;
+  /** The student's own instructions for how to shape the roadmap. */
+  instructions?: string;
   /** What the whole thing covers and how the clusters connect. */
   overview: string;
   /** Overall plan of attack. */

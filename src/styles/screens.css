@@ -4013,3 +4013,39 @@ rect.heat-cell:hover {
     display: none;
   }
 }
+
+/* Roadmap: the student's instructions */
+.rm-brief {
+  display: grid;
+  gap: 8px;
+}
+.rm-brief .textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.rm-brief-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rm-brief-used summary {
+  cursor: pointer;
+}
+.rm-brief-used p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+.chip-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-2);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chip-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}

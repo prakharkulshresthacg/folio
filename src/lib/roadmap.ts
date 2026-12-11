@@ -33,13 +33,14 @@ export async function engineDocFor(docId: string | undefined): Promise<EngineDoc
   return rec ? loadEngineDoc(rec) : null;
 }
 
-export async function createRoadmap(opts: { docId?: string; subject: string }): Promise<string> {
+export async function createRoadmap(opts: { docId?: string; subject: string; instructions?: string }): Promise<string> {
   if (!opts.docId && !claudeOn()) throw new Error("A roadmap for a subject with no file needs Claude. Add your API key in Settings, or upload a file.");
   const id = uid();
   await db.roadmaps.add({
     id,
     docId: opts.docId,
     subject: opts.subject || "Roadmap",
+    instructions: opts.instructions?.trim() || undefined,
     overview: "",
     strategy: [],
     clusters: [],
@@ -65,7 +66,7 @@ export async function build(id: string): Promise<void> {
     let patch: Partial<Roadmap>;
     if (claudeOn()) {
       try {
-        const { value, note } = await claude.buildRoadmap(doc, rec.subject === "Roadmap" ? "" : rec.subject, { onStatus: (s) => setStatus(id, s) });
+        const { value, note } = await claude.buildRoadmap(doc, rec.subject === "Roadmap" ? "" : rec.subject, rec.instructions, { onStatus: (s) => setStatus(id, s) });
         patch = {
           subject: doc && (!rec.subject || rec.subject === doc.title) ? doc.title : value.subject || rec.subject,
           overview: value.overview,
@@ -90,10 +91,11 @@ export async function build(id: string): Promise<void> {
       } catch (err) {
         const e = claude.toAIError(err);
         if (!doc) throw e;
-        patch = { ...offlineRoadmap(doc, rec.docId ? (await db.docs.get(rec.docId))?.video : undefined), note: `${e.message} Built offline instead.` };
+        patch = { ...offlineRoadmap(doc, rec.docId ? (await db.docs.get(rec.docId))?.video : undefined), note: `${e.message} Built offline instead${rec.instructions ? ", so your instructions were not used" : ""}.` };
       }
     } else {
       patch = offlineRoadmap(doc!, rec.docId ? (await db.docs.get(rec.docId))?.video : undefined);
+      if (rec.instructions) patch.note = "Built offline, which splits the file by its structure, so your instructions were not used. Add a Claude key in Settings and press Rebuild to use them.";
     }
     await db.roadmaps.update(id, { ...patch, status: "ready", progress: {} });
   } catch (err) {
@@ -225,7 +227,7 @@ export async function teach(r: Roadmap, index: number, onText: (t: string) => vo
   let engine: RoadmapCluster["lessonEngine"] = "offline";
   if (claudeOn()) {
     try {
-      lesson = await claude.teachCluster(doc, r.subject, c, r.clusters.map((x) => x.title), { signal, onText });
+      lesson = await claude.teachCluster(doc, r.subject, c, r.clusters.map((x) => x.title), { signal, onText }, r.instructions);
       engine = "claude";
     } catch (err) {
       const e = claude.toAIError(err);
