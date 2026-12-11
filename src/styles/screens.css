@@ -4049,3 +4049,254 @@ rect.heat-cell:hover {
   border-color: var(--ink);
   color: var(--ink);
 }
+
+/* ------------------------------------------------------------------ */
+/* Reading aids (Spotlight, Bold starts, Bigger text, Hide sidebar)     */
+/* ------------------------------------------------------------------ */
+.focus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.focus-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-2);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 120ms, color 120ms, background 120ms;
+}
+.focus-tool svg {
+  width: 14px;
+  height: 14px;
+}
+.focus-tool:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.focus-tool.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+.focus-bar.compact .focus-tool span {
+  display: none;
+}
+.focus-bar.compact .focus-tool {
+  padding: 4px 8px;
+}
+@media (min-width: 1100px) {
+  .focus-bar.compact .focus-tool span {
+    display: inline;
+  }
+}
+.zen-exit {
+  position: fixed;
+  z-index: 50;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule-2);
+  background: var(--ground);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+.zen-exit:hover,
+.zen-exit:focus-visible {
+  opacity: 1;
+}
+.zen-exit kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  border: 1px solid var(--rule-2);
+  padding: 0 4px;
+}
+
+/* Hide sidebar */
+.fx-zen .rail,
+.fx-zen .topbar {
+  display: none;
+}
+.fx-zen .app {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Bold starts */
+.bx {
+  font-weight: 700;
+  color: var(--ink);
+}
+.fx-bionic :is(.prose, .text-page) {
+  color: var(--ink-2);
+}
+
+/* Bigger text */
+.fx-big :is(.prose, .text-page) {
+  font-size: 1.14rem;
+  line-height: 1.85;
+}
+.fx-big .prose {
+  max-width: 62ch;
+}
+.fx-big .prose > * + * {
+  margin-top: 1.1em;
+}
+.fx-big .lang-para {
+  font-size: 1.12em;
+  line-height: 1.9;
+}
+
+/* Spotlight: the block under the pointer stays lit, the rest dims */
+.fx-spot :is(.prose, .text-page) > :is(p, ul, ol, blockquote, pre, table, details, h2, h3, h4, .katex-display),
+.fx-spot .lang-para {
+  transition: opacity 180ms ease;
+}
+.fx-spot :is(.prose, .text-page):has(> :hover) > :is(p, ul, ol, blockquote, pre, table, details, h2, h3, h4, .katex-display):not(:hover),
+.fx-spot .lang-body:has(.lang-para:hover) .lang-para:not(:hover) {
+  opacity: 0.26;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-spot :is(.prose, .text-page) > *,
+  .fx-spot .lang-para {
+    transition: none;
+  }
+}
+
+/* "In short:" takeaway at the end of a chunk */
+.prose .takeaway {
+  padding: 8px 12px;
+  border-left: 3px solid var(--code-yellow);
+  background: var(--ground-raise);
+}
+
+/* ------------------------------------------------------------------ */
+/* Step-by-step lesson                                                  */
+/* ------------------------------------------------------------------ */
+.step-lesson {
+  display: grid;
+  gap: 16px;
+}
+.step-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.step-track {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-track li {
+  flex: 1;
+  display: flex;
+}
+.step-seg {
+  flex: 1;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.step-seg::after {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  background: var(--rule-2);
+  border-radius: 2px;
+  transition: background 200ms, inset 200ms;
+}
+.step-seg.past::after {
+  background: var(--code-green);
+}
+.step-seg.now::after {
+  inset: 6px 0;
+  background: var(--ink);
+}
+.step-seg:hover::after {
+  inset: 6px 0;
+}
+.step-meta {
+  white-space: nowrap;
+}
+.step-card {
+  padding: 22px 24px;
+  border: 1px solid var(--rule-2);
+  background: var(--ground-raise);
+  animation: step-in 260ms var(--ease-out, ease-out);
+}
+.step-title {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-stretch: 112%;
+  text-wrap: balance;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-card {
+    animation: none;
+  }
+}
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.step-next {
+  min-width: 170px;
+  justify-content: center;
+}
+.step-keys {
+  margin-left: auto;
+}
+.step-win {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--code-green);
+  font-weight: 500;
+}
+.step-win svg {
+  width: 16px;
+  height: 16px;
+}
+.step-all {
+  display: grid;
+  gap: 12px;
+}
+.rm-lesson-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .step-card {
+    padding: 16px;
+  }
+  .step-keys {
+    display: none;
+  }
+}

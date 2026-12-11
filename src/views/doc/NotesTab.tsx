@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { FocusBar } from "../../components/FocusBar";
 import { Download, Eye, FilePlus2, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EngineTag, Note as Callout, Working, confirmAction, download, errorText } from "../../components/ui";
@@ -181,7 +182,10 @@ function NoteEditor({ note, onClose }: { note: Note; onClose: () => void }) {
           autoFocus
         />
       ) : md.trim() ? (
-        <Markdown text={md} />
+        <>
+          <FocusBar className="compact" />
+          <Markdown text={md} />
+        </>
       ) : (
         <p className="muted">Empty note. Choose Edit to write.</p>
       )}

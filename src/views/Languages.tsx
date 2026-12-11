@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { FocusBar } from "../components/FocusBar";
 import { ArrowLeft, BookmarkPlus, Check, Pause, Play, RotateCw, Sparkles, Square, Trash2, Volume2 } from "lucide-react";
 import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { Note, Working, confirmAction, toast } from "../components/ui";
@@ -367,6 +368,7 @@ function Reader({ id }: { id: string }) {
           </h1>
         </div>
         <div className="cluster lang-tools">
+          <FocusBar tools={["spot", "big", "zen"]} className="compact" />
           <div className="seg" role="group" aria-label="Layout">
             {(
               [

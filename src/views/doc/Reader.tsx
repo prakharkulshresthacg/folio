@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { FocusBar, FocusText } from "../../components/FocusBar";
 import { award } from "../../lib/game";
 import { Minus, Plus } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -205,6 +206,7 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
         </span>
         <span className="mono faint">{readSet.current.size} read</span>
         <span className="grow" />
+        {doc.kind !== "pdf" && <FocusBar className="compact" />}
         {doc.kind === "pdf" && (
           <span className="cluster" style={{ gap: 6 }}>
             <button className="icon-btn" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))} disabled={zoom <= 0.5}>
@@ -253,7 +255,9 @@ export const Reader = forwardRef<ReaderHandle, Props>(function Reader({ doc, onS
                     {para}
                   </h2>
                 ) : (
-                  <p key={i}>{para}</p>
+                  <p key={i}>
+                    <FocusText text={para} />
+                  </p>
                 ),
               )}
             </article>

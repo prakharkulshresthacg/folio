@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import { marked } from "marked";
 import { useMemo, type MouseEvent } from "react";
 import { Tex } from "./math";
+import { bionicHtml, useReading } from "./reading";
 
 marked.setOptions({ gfm: true, breaks: false });
 
@@ -27,14 +28,17 @@ export function toHtml(text: string): string {
   src = src.replace(/⟦(\d+)⟧/g, (_m, n: string) => `<button type="button" class="cite" data-cite="${n}" aria-label="Source ${n}">${n}</button>`);
   let html = marked.parse(src, { async: false }) as string;
   html = html.replace(/\u0000M(\d+)\u0000/g, (_m, i: string) => math[Number(i)] ?? "");
-  return DOMPurify.sanitize(html, {
+  const clean = DOMPurify.sanitize(html, {
     ADD_ATTR: ["data-cite", "aria-hidden", "encoding"],
     ADD_TAGS: ["semantics", "annotation", "math", "mrow", "mi", "mo", "mn", "msup", "msub", "mfrac", "msqrt", "mtext", "mspace", "mtable", "mtr", "mtd", "mover", "munder", "mstyle", "mpadded"],
   });
+  // Lessons end chunks with "In short: ..."; make that line stand out as the takeaway.
+  return clean.replace(/<p>(<strong>)?In short:?/g, (m) => m.replace("<p>", '<p class="takeaway">'));
 }
 
 export function Markdown({ text, onCite, className }: { text: string; onCite?: (n: number) => void; className?: string }) {
-  const html = useMemo(() => toHtml(text), [text]);
+  const { bionic } = useReading();
+  const html = useMemo(() => (bionic ? bionicHtml(toHtml(text)) : toHtml(text)), [text, bionic]);
   const click = (e: MouseEvent<HTMLDivElement>) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-cite]");
     if (el && onCite) {

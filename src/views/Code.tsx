@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { FocusBar } from "../components/FocusBar";
 import { award } from "../lib/game";
 import { ArrowLeft, Check, CircleCheck, CircleX, Eye, Lightbulb, Play, RotateCcw, RotateCw, Send, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -740,6 +741,7 @@ function ClusterTheory({ lesson }: { lesson: CodeLesson }) {
 
   return (
     <article className="code-theory">
+      <FocusBar className="compact" />
       <div className="between">
         <h2 className="caps">Theory roadmap</h2>
         <span className="mono faint small">

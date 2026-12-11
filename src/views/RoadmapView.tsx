@@ -1,4 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { FocusBar } from "../components/FocusBar";
+import { StepLesson } from "../components/StepLesson";
 import { award } from "../lib/game";
 import { ArrowLeft, BookOpen, Check, ChevronDown, Eye, GraduationCap, Map as MapIcon, Play, RotateCw, Square, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
@@ -603,10 +605,13 @@ function Cluster({
 
             {(live !== null || c.lesson) && (
               <article className="rm-lesson">
-                <p className="mono faint small">
-                  LESSON {c.lessonEngine && live === null && <EngineTag engine={c.lessonEngine} />}
-                </p>
-                {live === "" ? <Working label="Writing the lesson" /> : <Markdown text={live ?? c.lesson ?? ""} />}
+                <div className="between rm-lesson-head">
+                  <p className="mono faint small">
+                    LESSON {c.lessonEngine && live === null && <EngineTag engine={c.lessonEngine} />}
+                  </p>
+                  <FocusBar />
+                </div>
+                {live === "" ? <Working label="Writing the lesson" /> : live !== null ? <Markdown text={live} /> : <StepLesson id={`rm:${r.id}:${i}`} text={c.lesson ?? ""} />}
               </article>
             )}
 
