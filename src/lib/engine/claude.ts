@@ -272,33 +272,61 @@ async function material(
 /* Structured requests                                                 */
 /* ------------------------------------------------------------------ */
 
+/** The most output a structured call may ask for when it retries after a cutoff. */
+const STRUCTURED_CAP = 64_000;
+
 async function structured<S extends z.ZodType>(
   schema: S,
   content: BetaContentBlockParam[],
   opts: { maxTokens: number; effort?: Depth; h?: StreamHandlers },
 ): Promise<z.infer<S>> {
   const effort = opts.effort ?? getSettings().depth;
-  const { effort: _e, ...base } = requestBase(opts.maxTokens, effort);
-  void _e;
-  opts.h?.onStatus?.("Reading the material…");
-  const stream = client().beta.messages.stream(
-    {
-      ...base,
-      output_config: { effort, format: betaZodOutputFormat(schema) },
-      messages: [{ role: "user", content }],
-    },
-    { signal: opts.h?.signal },
-  );
-  let chars = 0;
-  stream.on("text", (delta) => {
-    chars += delta.length;
-    opts.h?.onStatus?.(`Writing… ${Math.round(chars / 5)} words`);
-  });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === "refusal") throw new AIError("refusal", "Claude declined this request. Try a different page range.");
-  if (msg.stop_reason === "max_tokens") throw new AIError("truncated", "Claude's answer was cut off. Try a smaller page range.");
-  const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-  return schema.parse(JSON.parse(text));
+  let maxTokens = opts.maxTokens;
+  // Thinking and the answer share max_tokens, so a long think can cut the JSON off.
+  // Then the call is made again once with twice the room.
+  for (let attempt = 0; ; attempt++) {
+    const { effort: _e, ...base } = requestBase(maxTokens, effort);
+    void _e;
+    opts.h?.onStatus?.(attempt ? "The answer was long, so writing it again with more room…" : "Reading the material…");
+    const stream = client().beta.messages.stream(
+      {
+        ...base,
+        output_config: { effort, format: betaZodOutputFormat(schema) },
+        messages: [{ role: "user", content }],
+      },
+      { signal: opts.h?.signal },
+    );
+    let chars = 0;
+    let stop: string | null | undefined;
+    stream.on("text", (delta) => {
+      chars += delta.length;
+      opts.h?.onStatus?.(`Writing… ${Math.round(chars / 5)} words`);
+    });
+    stream.on("streamEvent", (ev) => {
+      if (ev.type === "message_delta") stop = ev.delta.stop_reason;
+    });
+    let msg: Awaited<ReturnType<typeof stream.finalMessage>> | undefined;
+    let parseError: unknown;
+    try {
+      msg = await stream.finalMessage();
+      stop = msg.stop_reason;
+    } catch (e) {
+      // The SDK parses the JSON itself; a cut-off answer fails there, before stop_reason can be read.
+      if (stop !== "max_tokens" && stop !== "refusal") throw e;
+      parseError = e;
+    }
+    if (stop === "refusal") throw new AIError("refusal", "Claude declined this request. Try a different page range.");
+    if (stop === "max_tokens") {
+      if (maxTokens < STRUCTURED_CAP) {
+        maxTokens = Math.min(STRUCTURED_CAP, maxTokens * 2);
+        continue;
+      }
+      throw new AIError("truncated", "Claude's answer was too long even with the most room. Try a smaller page range or a shorter request.");
+    }
+    if (!msg) throw parseError;
+    const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+    return schema.parse(JSON.parse(text));
+  }
 }
 
 async function streamText(
@@ -1036,7 +1064,7 @@ export async function buildRoadmap(doc: EngineDoc | null, subject: string, instr
   ]
     .filter(Boolean)
     .join("\n");
-  const value = await structured(RoadmapSchema, [...blocks, ask_(prompt)], { maxTokens: 16_000, effort: "medium", h });
+  const value = await structured(RoadmapSchema, [...blocks, ask_(prompt)], { maxTokens: 32_000, effort: "medium", h });
   return { value, note };
 }
 

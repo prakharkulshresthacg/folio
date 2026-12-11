@@ -95,7 +95,7 @@ export async function build(id: string): Promise<void> {
       }
     } else {
       patch = offlineRoadmap(doc!, rec.docId ? (await db.docs.get(rec.docId))?.video : undefined);
-      if (rec.instructions) patch.note = "Built offline, which splits the file by its structure, so your instructions were not used. Add a Claude key in Settings and press Rebuild to use them.";
+      if (rec.instructions) patch.note = "Built offline, which splits the file by its structure, so your instructions were not used. Add a Claude key in Settings, then press Rebuild with Claude.";
     }
     await db.roadmaps.update(id, { ...patch, status: "ready", progress: {} });
   } catch (err) {

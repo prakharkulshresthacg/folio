@@ -390,6 +390,20 @@ function Plan({ id }: { id: string }) {
         </dl>
       </header>
       {r.note && <Note>{r.note}</Note>}
+      {r.engine === "offline" && claudeOn() && (
+        <button
+          className="btn small"
+          style={{ justifySelf: "start" }}
+          onClick={async () => {
+            const started = Object.keys(r.progress).length > 0;
+            if (started && !(await confirmAction("Rebuild with Claude?", "The clusters are planned again, so your progress on this roadmap is reset. Cards and the document stay.", "Rebuild"))) return;
+            void build(id);
+          }}
+        >
+          <RotateCw aria-hidden="true" />
+          Rebuild with Claude{r.instructions ? " using your instructions" : ""}
+        </button>
+      )}
       {r.instructions && (
         <details className="rm-brief-used">
           <summary className="caps faint">Your instructions</summary>
